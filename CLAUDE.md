@@ -13,6 +13,8 @@ The work is spec-driven: every feature is defined in `specs/` and reviewed befor
 - `specs/Especificación técnica: …`: product overview (fares, transport rules, fields, Make flow).
 - `specs/SPEC-001: …`: pure TypeScript domain (types, validations, fare engine, `buildMakePayload`). Its test matrix uses the IDs T-, V-, A- and P-.
 - `specs/SPEC-002: …`: UI wizard, UX rules and the JSON contract with the Make webhook. Its test matrix uses the IDs U-.
+- `specs/SPEC-003: …`: Privacy Policy, consent (`consent.ts`), legal document viewer and the public routes `/privacidad` and `/terminos`. Its test matrix uses the IDs PV-.
+- `specs/SPEC-004: …`: Terms and Conditions content and its consistency with fares, limits and transport rules. Its test matrix uses the IDs TC-.
 
 Test names start with the matrix ID (e.g. `it('V-17: …')`), so `pnpm exec vitest run -t "V-17"` runs one spec case.
 
@@ -32,12 +34,13 @@ The webhook URL comes from `VITE_MAKE_WEBHOOK_URL` in `.env.local` (`*.local` is
 
 ## Architecture
 
-The code is split into three layers, and imports only point downward (components → infra → domain):
+The code is split into layers, and imports only point downward (components → infra → domain; `content` is a leaf that components and domain tests may read):
 
 - `src/domain/`: pure TypeScript with no React or DOM imports. It holds:
   - `types.ts`, which defines `Participant`, `PaymentData` and `MakePayload`;
-  - one module per concern (`rut`, `email`, `phone`, `voucher`, `fares`, `participant`, `emailSuggestions`, `makePayload`), each with a colocated `*.test.ts`;
+  - one module per concern (`rut`, `email`, `phone`, `voucher`, `fares`, `participant`, `emailSuggestions`, `consent`, `makePayload`), each with a colocated `*.test.ts`;
   - `testUtils.ts`, with fixtures for valid participants (`makeParticipant`, `makeAdditional`).
+- `src/content/`: static content as typed data, with no React imports. `legal/` holds the Privacy Policy and the Terms and Conditions as `LegalDocument` objects (SPEC-003, SPEC-004) plus the organization's data, and `transportRules.ts` is the single source for the transport rules. It must not import from `components/`.
 - `src/infra/`: browser I/O. `fileToDataUrl` turns the voucher into base64 and `submitRegistration` does the `fetch` POST.
 - `src/components/`: React components, built so that each one is responsible for one thing:
   - `RegistrationWizard` owns all form state: participants, the current step index (the payment step is `participants.length`), payment data, submission status, and which participants have their errors revealed.

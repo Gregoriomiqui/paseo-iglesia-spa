@@ -97,4 +97,10 @@ describe('validateParticipant', () => {
     expect(validateParticipant(makeParticipant({ needsTransport: null }), [])).toHaveProperty('needsTransport')
     expect(validateParticipant(makeParticipant({ needsTransport: false }), [])).not.toHaveProperty('needsTransport')
   })
+
+  it('V-25: el participante principal debe ser mayor de edad', () => {
+    expect(validateParticipant(makeParticipant({ age: 17 }), [])).toHaveProperty('age')
+    expect(validateParticipant(makeParticipant({ age: 18 }), [])).not.toHaveProperty('age')
+    expect(validateParticipant(makeParticipant({ age: 8, isPrincipal: false }), [])).not.toHaveProperty('age')
+  })
 })

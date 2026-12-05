@@ -1,33 +1,43 @@
 import { useState } from 'react'
+import { validateConsent, type ConsentState } from '../domain/consent'
 import { calculateRegistrationSummary } from '../domain/fares'
 import type { Participant, PaymentData } from '../domain/types'
 import { VOUCHER_ACCEPT, validateVoucher } from '../domain/voucher'
 import { formatCLP } from '../ui/format'
 import { inputClass, primaryButton, textButton } from '../ui/styles'
+import { ConsentFields } from './ConsentFields'
 import { Field } from './Field'
-import type { SubmissionStatus } from './types'
+import { CONSENT_FIELD_IDS, type SubmissionStatus } from './types'
 
 interface PaymentStepProps {
   participants: Participant[]
   paymentData: PaymentData
   onChange: (paymentData: PaymentData) => void
+  consent: ConsentState
+  onConsentChange: (consent: ConsentState) => void
   onBack: () => void
   onSubmit: () => void
   status: SubmissionStatus
 }
 
-export function PaymentStep({ participants, paymentData, onChange, onBack, onSubmit, status }: PaymentStepProps) {
+export function PaymentStep({ participants, paymentData, onChange, consent, onConsentChange, onBack, onSubmit, status }: PaymentStepProps) {
   const [revealErrors, setRevealErrors] = useState(false)
   const [touched, setTouched] = useState({ depositMadeBy: false, voucher: false })
 
   const summary = calculateRegistrationSummary(participants)
   const depositError = paymentData.depositMadeBy.trim() ? undefined : 'Ingresa el nombre de quien hizo el depósito'
   const voucherError = validateVoucher(paymentData.voucher) ?? undefined
+  const consentErrors = validateConsent(consent)
   const submitting = status === 'submitting'
 
   function handleSubmit() {
-    if (depositError || voucherError) {
+    const consentInvalid = Object.keys(consentErrors).length > 0
+    if (depositError || voucherError || consentInvalid) {
       setRevealErrors(true)
+      if (!depositError && !voucherError) {
+        const firstInvalid = (Object.keys(CONSENT_FIELD_IDS) as (keyof ConsentState)[]).find((f) => consentErrors[f])
+        if (firstInvalid) document.getElementById(CONSENT_FIELD_IDS[firstInvalid])?.focus()
+      }
       return
     }
     onSubmit()
@@ -123,6 +133,8 @@ export function PaymentStep({ participants, paymentData, onChange, onBack, onSub
             </div>
           )}
         </Field>
+
+        <ConsentFields consent={consent} errors={revealErrors ? consentErrors : {}} onChange={onConsentChange} />
       </form>
 
       {status === 'error' && (

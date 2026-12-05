@@ -1,6 +1,8 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { privacyPolicy } from '../content/legal/privacyPolicy'
+import { termsAndConditions } from '../content/legal/termsAndConditions'
 import { RegistrationWizard } from './RegistrationWizard'
 
 /** Values as typed in the form (option labels as shown on screen). */
@@ -205,6 +207,7 @@ describe('RegistrationWizard', () => {
       await user.type(screen.getByLabelText('Nombre de quien hizo el depósito'), 'María Pérez')
       const voucher = new File([new Uint8Array([137, 80, 78, 71])], 'voucher.png', { type: 'image/png' })
       await user.upload(screen.getByLabelText('Comprobante de pago'), voucher)
+      for (const box of screen.getAllByRole('checkbox')) await user.click(box)
     }
 
     it('U-07: envía el JSON a Make y muestra la confirmación', async () => {
@@ -227,6 +230,12 @@ describe('RegistrationWizard', () => {
         amount: 9000,
         depositMadeBy: 'María Pérez',
         voucher: 'data:image/png;base64,iVBORw==',
+        consent: {
+          privacyVersion: privacyPolicy.version,
+          termsVersion: termsAndConditions.version,
+          acceptedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
+          imagesAuthorized: true,
+        },
         participants: [
           {
             nameAndLastName: 'María Pérez',
@@ -240,6 +249,24 @@ describe('RegistrationWizard', () => {
           },
         ],
       })
+    })
+
+    it('U-15 / PV-18: sin aceptar nada no hace POST, y las casillas se conservan al volver atrás', async () => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', fetchMock)
+      const user = userEvent.setup()
+      render(<RegistrationWizard />)
+      await goToPaymentAndFill(user)
+      for (const box of screen.getAllByRole('checkbox')) await user.click(box) // desmarca las tres
+
+      await user.click(button('Finalizar inscripción'))
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(screen.getByText('Debes aceptar la Política de Privacidad para continuar')).toBeInTheDocument()
+
+      await user.click(screen.getByRole('checkbox', { name: /Política de Privacidad/ }))
+      await user.click(button('Anterior'))
+      await user.click(button('Continuar al pago'))
+      expect(screen.getByRole('checkbox', { name: /Política de Privacidad/ })).toBeChecked()
     })
 
     it('U-08: ante un fallo de red muestra error, conserva los datos y permite reintentar', async () => {

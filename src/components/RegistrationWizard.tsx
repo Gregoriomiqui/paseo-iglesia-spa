@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react'
+import { privacyPolicy } from '../content/legal/privacyPolicy'
+import { termsAndConditions } from '../content/legal/termsAndConditions'
+import { buildConsentRecord, validateConsent, type ConsentState } from '../domain/consent'
 import { calculateRegistrationSummary } from '../domain/fares'
 import { buildMakePayload } from '../domain/makePayload'
-import { createEmptyParticipant, validateParticipant } from '../domain/participant'
+import { createEmptyParticipant, MAX_PARTICIPANTS, validateParticipant } from '../domain/participant'
 import type { Participant, PaymentData } from '../domain/types'
 import { fileToDataUrl } from '../infra/fileToDataUrl'
 import { submitRegistration } from '../infra/submitRegistration'
@@ -10,8 +13,6 @@ import { PaymentStep } from './PaymentStep'
 import { SuccessScreen } from './SuccessScreen'
 import type { SubmissionStatus } from './types'
 
-const MAX_PARTICIPANTS = 5
-
 export function RegistrationWizard() {
   const nextId = useRef(1)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -19,6 +20,7 @@ export function RegistrationWizard() {
   const [participants, setParticipants] = useState<Participant[]>(() => [createEmptyParticipant('participant-0', true)])
   const [currentStepIndex, setCurrentStepIndex] = useState(0)
   const [paymentData, setPaymentData] = useState<PaymentData>({ depositMadeBy: '', voucher: null })
+  const [consent, setConsent] = useState<ConsentState>({ acceptedTerms: false, acceptedPrivacy: false, acceptedImages: false })
   const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>('idle')
   const [revealed, setRevealed] = useState<Record<string, boolean>>({})
 
@@ -71,11 +73,16 @@ export function RegistrationWizard() {
   }
 
   async function submit() {
-    if (!paymentData.voucher) return
+    if (!paymentData.voucher || Object.keys(validateConsent(consent)).length > 0) return
     setSubmissionStatus('submitting')
     try {
       const voucherDataUrl = await fileToDataUrl(paymentData.voucher)
-      await submitRegistration(buildMakePayload(participants, paymentData, voucherDataUrl))
+      const consentRecord = buildConsentRecord(
+        { privacy: privacyPolicy.version, terms: termsAndConditions.version },
+        new Date(),
+        consent,
+      )
+      await submitRegistration(buildMakePayload(participants, paymentData, voucherDataUrl, consentRecord))
       setSubmissionStatus('success')
       containerRef.current?.scrollIntoView?.({ block: 'start' })
     } catch (error) {
@@ -116,6 +123,8 @@ export function RegistrationWizard() {
           participants={participants}
           paymentData={paymentData}
           onChange={setPaymentData}
+          consent={consent}
+          onConsentChange={setConsent}
           onBack={() => goTo(participants.length - 1)}
           onSubmit={submit}
           status={submissionStatus}
