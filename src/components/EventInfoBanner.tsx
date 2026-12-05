@@ -1,3 +1,4 @@
+import { TRANSPORT_RULES } from '../content/transportRules'
 import { FARE_ADULT, FARE_CHILD, FARE_FREE } from '../domain/fares'
 import { formatCLP } from '../ui/format'
 
@@ -5,13 +6,6 @@ const FARES = [
   { range: '0 a 5 años', amount: FARE_FREE, note: 'No pagan' },
   { range: '6 a 10 años', amount: FARE_CHILD },
   { range: '11 años o más', amount: FARE_ADULT },
-]
-
-const TRANSPORT_RULES = [
-  'Salida única desde la iglesia, directo al recinto y sin paradas en el camino.',
-  'El regreso tampoco tiene paradas intermedias: la única parada es la iglesia.',
-  'La hora de salida se avisará en los servicios de la iglesia antes del paseo, y también el mismo día o el día anterior.',
-  'Si el bus va lleno, los menores de 2 años viajan en brazos y ceden su asiento.',
 ]
 
 export function EventInfoBanner() {

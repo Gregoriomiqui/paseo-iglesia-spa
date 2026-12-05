@@ -3,7 +3,13 @@ import type { MakePayload } from '../domain/types'
 import { fileToDataUrl } from './fileToDataUrl'
 import { submitRegistration } from './submitRegistration'
 
-const PAYLOAD: MakePayload = { amount: 9000, depositMadeBy: 'María', voucher: 'data:image/png;base64,AA==', participants: [] }
+const PAYLOAD: MakePayload = {
+  amount: 9000,
+  depositMadeBy: 'María',
+  voucher: 'data:image/png;base64,AA==',
+  consent: { privacyVersion: '2026-12-01', termsVersion: '2026-12-01', acceptedAt: '2026-11-27T15:04:05.000Z', imagesAuthorized: true },
+  participants: [],
+}
 
 afterEach(() => {
   vi.unstubAllGlobals()

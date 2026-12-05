@@ -1,8 +1,9 @@
 # SPEC-001: Dominio Core, Validaciones y Motor de Tarifas
 
-* **Estado:** Actualizado para revisión (SDD), v2
+* **Estado:** Actualizado para revisión (SDD), v3 (agrega `consent` al payload, SPEC-003)
 * **Capa:** Lógica de dominio (TypeScript puro, desacoplado de React/UI y del DOM)
 * **Metodología:** TDD (Vitest)
+* **Ver también:** `SPEC-003` (define `ConsentRecord`, `validateConsent` y `buildConsentRecord` en `src/domain/consent.ts`)
 
 ---
 
@@ -127,6 +128,8 @@ export interface RegistrationSummary {
 * `otherRuts` son los RUT de los **demás** participantes del registro. Si `normalizeRut(p.rut)` coincide con alguno de ellos normalizado, el error de `rut` es `"Este RUT ya fue ingresado en este registro"`.
 * El correo y el teléfono son obligatorios u opcionales según `p.isPrincipal`.
 * `needsTransport === null` produce un error.
+* **El participante principal debe ser mayor de edad** (`MIN_PRINCIPAL_AGE = 18`): si `p.isPrincipal` y `p.age < 18`, el error de `age` es `"El participante principal debe ser mayor de edad (18 años o más)"`. Los adicionales pueden ser menores. Un menor no puede inscribirse solo.
+* `MAX_PARTICIPANTS = 5` se exporta desde `participant.ts` y lo usan el wizard y los Términos y Condiciones.
 
 ### 3.8. Voucher
 
@@ -152,7 +155,8 @@ export interface RegistrationSummary {
 
 ## 5. Construcción del Payload para Make
 
-* **Firma:** `buildMakePayload(participants: Participant[], payment: Pick<PaymentData, 'depositMadeBy'>, voucherDataUrl: string): MakePayload`
+* **Firma:** `buildMakePayload(participants: Participant[], payment: Pick<PaymentData, 'depositMadeBy'>, voucherDataUrl: string, consent: ConsentRecord): MakePayload`
+* `ConsentRecord` se importa con `import type` desde `consent.ts` (SPEC-003 §5). El dominio sigue sin imports de React ni del DOM.
 * Es una función pura. La conversión del `File` a data URL ocurre en la capa de infraestructura (SPEC-002 §4).
 
 ```ts
@@ -160,6 +164,7 @@ export interface MakePayload {
   amount: number          // integer CLP = calculateRegistrationSummary(...).total
   depositMadeBy: string   // payment.depositMadeBy.trim()
   voucher: string         // data URL: "data:image/png;base64,..." or "data:image/jpeg;base64,..."
+  consent: ConsentRecord  // evidence of acceptance: { privacyVersion, termsVersion, acceptedAt, imagesAuthorized } (SPEC-003 §5)
   participants: {
     nameAndLastName: string       // getFullName(p)
     rut: string                   // normalizeRut → "12345678-5"
@@ -174,6 +179,7 @@ export interface MakePayload {
 ```
 
 * El arreglo `participants` mantiene el orden del wizard, con el participante principal primero.
+* `consent` se copia **tal cual** a la salida: `buildMakePayload` no valida ni reescribe sus campos. La validación de las casillas es responsabilidad de `validateConsent` (SPEC-003 §5).
 
 ---
 
@@ -211,13 +217,15 @@ export interface MakePayload {
 | `V-20` | Voucher | Tipo permitido | `image/jpeg` | `null` |
 | `V-21` | Voucher | Tipo no permitido / ausente | `application/pdf` / `null` | mensaje de error |
 | `V-22` | Voucher | Límite de tamaño | `image/png` de exactamente 5 MB / de 5 MB + 1 byte | `null` / mensaje de error |
+| `V-25` | Participante | Principal menor de edad | principal con edad `17` / `18`; adicional con edad `8` | error de `age` / válido; el adicional es válido |
 | `A-01` | Autocomplete | Sin `@` | `"jose"` | `[]` |
 | `A-02` | Autocomplete | Recién escrito el `@` | `"jose@"` | todos los dominios (`"jose@gmail.com"`, `"jose@yahoo.com"`, …) |
 | `A-03` | Autocomplete | Filtro parcial | `"jose@ya"` | `["jose@yahoo.com"]` |
 | `A-04` | Autocomplete | Dominio ya completo | `"jose@gmail.com"` | `[]` |
 | `A-05` | Autocomplete | Mayúsculas | `"JOSE@GM"` | `["JOSE@gmail.com"]` |
-| `P-01` | Payload | Mapeo completo | principal + 1 adicional sin correo ni teléfono | claves `amount`, `depositMadeBy`, `voucher`, `participants`; el adicional va con `email: ''`, `phone: ''` y `is_contact_principal: false` |
+| `P-01` | Payload | Mapeo completo | principal + 1 adicional sin correo ni teléfono | claves `amount`, `depositMadeBy`, `voucher`, `consent`, `participants`; el adicional va con `email: ''`, `phone: ''` y `is_contact_principal: false` |
 | `P-02` | Payload | Normalización en el envío | rut `"12.345.678-5"`, teléfono `"912345678"` | `rut: "12345678-5"`, `phone: "+56912345678"` |
+| `PV-05` | Payload | Consentimiento en el payload | un `ConsentRecord` | `payload.consent` es idéntico y el resto del contrato no cambia (caso definido en SPEC-003 §7.1) |
 
 > Nota: los IDs se renumeraron respecto del anexo anterior, cuyo `V-12` a `V-17` pasó a `V-01` a `V-07`. El antiguo `V-13` (`"11111111k"`) era un RUT inválido: el dígito verificador de 11.111.111 es `1`. Se reemplazó por `"10000013k"`.
 

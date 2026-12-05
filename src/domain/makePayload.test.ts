@@ -1,8 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import type { ConsentRecord } from './consent'
 import { buildMakePayload } from './makePayload'
 import { makeAdditional, makeParticipant } from './testUtils'
 
 const VOUCHER = 'data:image/png;base64,iVBORw0KGgo='
+const CONSENT: ConsentRecord = {
+  privacyVersion: '2026-12-01',
+  termsVersion: '2026-12-01',
+  acceptedAt: '2026-11-27T15:04:05.000Z',
+  imagesAuthorized: true,
+}
 
 describe('buildMakePayload', () => {
   it('P-01: mapea principal + adicional sin correo ni teléfono', () => {
@@ -10,12 +17,14 @@ describe('buildMakePayload', () => {
       [makeParticipant(), makeAdditional()],
       { depositMadeBy: '  María Pérez  ' },
       VOUCHER,
+      CONSENT,
     )
 
     expect(payload).toEqual({
       amount: 13500,
       depositMadeBy: 'María Pérez',
       voucher: VOUCHER,
+      consent: CONSENT,
       participants: [
         {
           nameAndLastName: 'María Pérez',
@@ -55,6 +64,7 @@ describe('buildMakePayload', () => {
       ],
       { depositMadeBy: 'María' },
       VOUCHER,
+      CONSENT,
     )
 
     expect(payload.participants[0]).toMatchObject({
@@ -64,5 +74,12 @@ describe('buildMakePayload', () => {
       email: 'maria@gmail.com',
       needsTransport: false,
     })
+  })
+
+  it('PV-05: copia el consentimiento tal cual al payload', () => {
+    const payload = buildMakePayload([makeParticipant()], { depositMadeBy: 'María' }, VOUCHER, CONSENT)
+
+    expect(payload.consent).toEqual(CONSENT)
+    expect(Object.keys(payload).sort()).toEqual(['amount', 'consent', 'depositMadeBy', 'participants', 'voucher'])
   })
 })

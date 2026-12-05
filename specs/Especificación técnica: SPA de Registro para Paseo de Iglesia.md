@@ -165,7 +165,7 @@ Toda la información capturada por la SPA se enviará a una **API de Make**, don
 1. **Validación de Pago:** Procesamiento y validación del pago/voucher mediante Inteligencia Artificial.
 
 
-2. **Persistencia:** Registro de las inscripciones en una hoja de cálculo de **Google Sheets**.
+2. **Persistencia:** Registro de las inscripciones en una hoja de cálculo de **Google Sheets**, junto con la **evidencia del consentimiento** recibida en `consent` (`privacyVersion`, `termsVersion`, `acceptedAt`, `imagesAuthorized`; ver SPEC-003 §5.1).
 
 
 3. **Generación de Código QR:** Creación de un código QR asociado a la inscripción del lote de personas registradas.

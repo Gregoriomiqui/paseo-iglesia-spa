@@ -1,3 +1,5 @@
+import type { ConsentRecord } from './consent'
+
 /** Values sent as-is to Make. */
 export type Sex = 'femenino' | 'masculino'
 
@@ -31,6 +33,7 @@ export interface MakePayload {
   amount: number
   depositMadeBy: string
   voucher: string // data URL: "data:image/png;base64,..." or "data:image/jpeg;base64,..."
+  consent: ConsentRecord
   participants: {
     nameAndLastName: string
     rut: string

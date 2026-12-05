@@ -5,6 +5,10 @@ import type { Participant, ParticipantErrors } from './types'
 
 export const MAX_NAME_LENGTH = 250
 export const MAX_AGE = 120
+/** Máximo de participantes por inscripción (incluido el principal). */
+export const MAX_PARTICIPANTS = 5
+/** Edad mínima del participante principal: un menor no puede inscribirse solo. */
+export const MIN_PRINCIPAL_AGE = 18
 export const DUPLICATE_RUT_ERROR = 'Este RUT ya fue ingresado en este registro'
 
 export function createEmptyParticipant(id: string, isPrincipal: boolean): Participant {
@@ -59,6 +63,8 @@ export function validateParticipant(p: Participant, otherRuts: string[]): Partic
 
   if (p.age === null || !Number.isInteger(p.age) || p.age < 0 || p.age > MAX_AGE) {
     errors.age = 'Ingresa una edad válida (número entero; 0 si es menor de 1 año)'
+  } else if (p.isPrincipal && p.age < MIN_PRINCIPAL_AGE) {
+    errors.age = `El participante principal debe ser mayor de edad (${MIN_PRINCIPAL_AGE} años o más)`
   }
 
   const email = p.email.trim()

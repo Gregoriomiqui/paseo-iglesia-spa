@@ -1,9 +1,15 @@
+import { useEffect } from 'react'
 import { EventInfoBanner } from './components/EventInfoBanner'
+import { LegalPage } from './components/LegalPage'
 import { RegistrationWizard } from './components/RegistrationWizard'
+import { SiteFooter } from './components/SiteFooter'
+import { privacyPolicy } from './content/legal/privacyPolicy'
+import { termsAndConditions } from './content/legal/termsAndConditions'
+import { PATHS, navigate, resolveRoute, usePathname } from './ui/router'
 
-function App() {
+function RegistrationPage() {
   return (
-    <div className="mx-auto min-h-svh max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
+    <>
       <header className="max-w-3xl">
         <div className="flex items-center gap-4 sm:gap-6">
           <img
@@ -31,6 +37,23 @@ function App() {
           <EventInfoBanner />
         </aside>
       </div>
+    </>
+  )
+}
+
+function App() {
+  const route = resolveRoute(usePathname())
+
+  useEffect(() => {
+    if (route === 'unknown') navigate(PATHS.home, { replace: true })
+  }, [route])
+
+  return (
+    <div className="mx-auto min-h-svh max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
+      {route === 'privacy' && <LegalPage document={privacyPolicy} />}
+      {route === 'terms' && <LegalPage document={termsAndConditions} />}
+      {(route === 'home' || route === 'unknown') && <RegistrationPage />}
+      <SiteFooter openInNewTab={route === 'home' || route === 'unknown'} />
     </div>
   )
 }
