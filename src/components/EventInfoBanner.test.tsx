@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { EventInfoBanner } from './EventInfoBanner'
 
 describe('EventInfoBanner', () => {
-  it('U-01: muestra las tarifas y las 4 reglas de transporte', () => {
+  it('U-01: muestra las tarifas y las 5 reglas de transporte', () => {
     render(<EventInfoBanner />)
 
     const fares = screen.getByRole('region', { name: 'Valores por persona' })
@@ -16,8 +16,9 @@ describe('EventInfoBanner', () => {
 
     const transport = screen.getByRole('region', { name: 'Buses de acercamiento' })
     const rules = within(transport).getAllByRole('listitem')
-    expect(rules).toHaveLength(4)
-    expect(transport).toHaveTextContent(/menores de 2 años viajan en brazos/i)
+    expect(rules).toHaveLength(5)
+    expect(transport).toHaveTextContent(/límite de 65 personas/i)
+    expect(transport).toHaveTextContent(/menores de 6 años viajan en el asiento de su apoderado/i)
     expect(transport).toHaveTextContent(/salida única desde la iglesia/i)
     expect(transport).toHaveTextContent(/la hora de salida se avisará/i)
     expect(transport).toHaveTextContent(/la única parada es la iglesia/i)

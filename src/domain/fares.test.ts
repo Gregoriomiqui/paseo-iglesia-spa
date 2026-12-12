@@ -13,6 +13,14 @@ describe('getFare', () => {
   ])('%s: edad %i → $%i', (_id, age, fare) => {
     expect(getFare(age)).toBe(fare)
   })
+
+  it('T-07: rechaza una edad negativa', () => {
+    expect(() => getFare(-1)).toThrow(RangeError)
+  })
+
+  it.each([5.5, Number.NaN, 121])('T-08: rechaza una edad decimal, NaN o mayor a 120: %d', (age) => {
+    expect(() => getFare(age)).toThrow(RangeError)
+  })
 })
 
 describe('calculateRegistrationSummary', () => {

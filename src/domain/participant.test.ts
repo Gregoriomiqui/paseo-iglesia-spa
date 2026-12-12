@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyParticipant, DUPLICATE_RUT_ERROR, validateParticipant } from './participant'
 import { makeAdditional, makeParticipant } from './testUtils'
+import { BUS_FULL_ERROR } from './transport'
 
 describe('createEmptyParticipant', () => {
   it('crea un participante vacío sin respuestas preseleccionadas', () => {
@@ -102,5 +103,14 @@ describe('validateParticipant', () => {
     expect(validateParticipant(makeParticipant({ age: 17 }), [])).toHaveProperty('age')
     expect(validateParticipant(makeParticipant({ age: 18 }), [])).not.toHaveProperty('age')
     expect(validateParticipant(makeParticipant({ age: 8, isPrincipal: false }), [])).not.toHaveProperty('age')
+  })
+
+  it('V-33: con el bus lleno, un participante de 6 años o más no puede marcar "Sí"', () => {
+    const adult = makeParticipant({ age: 30, needsTransport: true })
+    expect(validateParticipant(adult, [], { busFull: true }).needsTransport).toBe(BUS_FULL_ERROR)
+    expect(validateParticipant(adult, [])).not.toHaveProperty('needsTransport')
+    expect(validateParticipant(makeParticipant({ needsTransport: false }), [], { busFull: true })).not.toHaveProperty('needsTransport')
+    const child = makeAdditional({ age: 4, needsTransport: true })
+    expect(validateParticipant(child, [], { busFull: true })).not.toHaveProperty('needsTransport')
   })
 })

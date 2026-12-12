@@ -1,9 +1,10 @@
 import { FARE_ADULT, FARE_CHILD, FARE_FREE } from '../../domain/fares'
 import { MAX_PARTICIPANTS, MIN_PRINCIPAL_AGE } from '../../domain/participant'
+import { BUS_CAPACITY } from '../../domain/transport'
 import { MAX_VOUCHER_BYTES } from '../../domain/voucher'
 import { formatCLP } from '../../ui/format'
 import { TRANSPORT_RULES } from '../transportRules'
-import { LEGAL_VERSION, organization } from './organization'
+import { bankAccount, organization, TERMS_VERSION } from './organization'
 import type { LegalDocument } from './types'
 
 const voucherMb = MAX_VOUCHER_BYTES / 1024 / 1024
@@ -11,8 +12,8 @@ const voucherMb = MAX_VOUCHER_BYTES / 1024 / 1024
 export const termsAndConditions: LegalDocument = {
   id: 'terms',
   title: 'Términos y Condiciones',
-  version: LEGAL_VERSION,
-  effectiveDate: LEGAL_VERSION,
+  version: TERMS_VERSION,
+  effectiveDate: TERMS_VERSION,
   sections: [
     {
       id: 'objeto',
@@ -44,10 +45,19 @@ export const termsAndConditions: LegalDocument = {
       id: 'pago',
       heading: '4. Pago y comprobante',
       paragraphs: [
-        `El pago se hace por depósito o transferencia, fuera de esta aplicación. Después debes adjuntar el comprobante como imagen PNG, JPG o JPEG de hasta ${voucherMb} MB.`,
+        `El pago se hace por transferencia bancaria, fuera de esta aplicación, a la cuenta que se indica al final de esta sección. Después debes adjuntar el comprobante de la transferencia como imagen PNG, JPG o JPEG de hasta ${voucherMb} MB, en el que se vean el monto, la fecha y la cuenta de destino.`,
         'Al enviar la inscripción queda recibida, no confirmada: se confirma cuando se valida el pago. La aplicación no te informa el estado de esa validación.',
         'El pago se valida con apoyo de herramientas automatizadas. La organización puede pedirte información adicional o rechazar un comprobante ilegible, adulterado o que no corresponda.',
         'Mientras no se valide el pago no se emite la entrada.',
+        'Datos de la cuenta para la transferencia:',
+      ],
+      items: [
+        `Titular: ${bankAccount.holderName}`,
+        `RUT: ${bankAccount.holderRut}`,
+        `Banco: ${bankAccount.bankName}`,
+        `Tipo de cuenta: ${bankAccount.accountType}`,
+        `Número de cuenta: ${bankAccount.accountNumber}`,
+        `Correo: ${bankAccount.email}`,
       ],
     },
     {
@@ -62,7 +72,7 @@ export const termsAndConditions: LegalDocument = {
       id: 'transporte',
       heading: '6. Transporte',
       paragraphs: [
-        `Los cupos de transporte son limitados. La tesorería de la iglesia los anunciará en la iglesia; para más información consulta con ella o escribe a ${organization.privacyEmail}. Pedir transporte al inscribirte no garantiza un cupo.`,
+        `Los cupos de transporte son limitados: el bus de acercamiento tiene un límite de ${BUS_CAPACITY} personas. La tesorería de la iglesia los anunciará en la iglesia; para más información consulta con ella o escribe a ${organization.privacyEmail}. Pedir transporte al inscribirte no garantiza un cupo.`,
         'Estas son las condiciones de los buses de acercamiento:',
       ],
       items: TRANSPORT_RULES,
@@ -103,7 +113,7 @@ export const termsAndConditions: LegalDocument = {
       id: 'modificaciones-contacto',
       heading: '11. Modificaciones, ley aplicable y contacto',
       paragraphs: [
-        `Podemos modificar estos términos. Las inscripciones ya hechas se rigen por la versión que aceptaste (${LEGAL_VERSION} es la vigente).`,
+        `Podemos modificar estos términos. Las inscripciones ya hechas se rigen por la versión que aceptaste (${TERMS_VERSION} es la vigente).`,
         `Se aplica la ley chilena y los tribunales competentes del domicilio de la organización (${organization.address}). Para consultas escribe a ${organization.privacyEmail}.`,
       ],
     },

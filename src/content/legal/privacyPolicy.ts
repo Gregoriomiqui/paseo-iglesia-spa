@@ -1,11 +1,11 @@
-import { organization, LEGAL_VERSION } from './organization'
+import { organization, PRIVACY_VERSION } from './organization'
 import type { LegalDocument } from './types'
 
 export const privacyPolicy: LegalDocument = {
   id: 'privacy',
   title: 'Política de Privacidad',
-  version: LEGAL_VERSION,
-  effectiveDate: LEGAL_VERSION,
+  version: PRIVACY_VERSION,
+  effectiveDate: PRIVACY_VERSION,
   sections: [
     {
       id: 'responsable',
@@ -21,8 +21,8 @@ export const privacyPolicy: LegalDocument = {
       paragraphs: ['Al inscribir a tu grupo familiar en el paseo recogemos los datos siguientes.'],
       items: [
         'De cada participante: nombre, apellido, RUT, sexo, edad y si requiere transporte.',
-        'Del participante principal: correo electrónico y teléfono, que son obligatorios. En los participantes adicionales son opcionales.',
-        'De quien hace el pago: el nombre de quien hizo el depósito y la imagen del comprobante.',
+        'Del participante principal: correo electrónico y teléfono, que son obligatorios. En los participantes adicionales son opcionales: un participante adicional sin correo o teléfono se registra con los del participante principal, que se usan solo para contactarlo a él por ese participante.',
+        'De quien hace el pago: el nombre de quien hizo la transferencia y la imagen del comprobante.',
         'Evidencia de tu aceptación: la versión de esta política y de los Términos y Condiciones que aceptaste, y la fecha y hora de la aceptación. No guardamos tu dirección IP.',
       ],
     },
@@ -90,7 +90,7 @@ export const privacyPolicy: LegalDocument = {
       id: 'vigencia',
       heading: '9. Vigencia y cambios',
       paragraphs: [
-        `Esta es la versión del ${LEGAL_VERSION}. Si la cambiamos de forma importante, publicaremos la nueva versión aquí con su fecha, y las inscripciones ya hechas se rigen por la versión que aceptaste.`,
+        `Esta es la versión del ${PRIVACY_VERSION}. Si la cambiamos de forma importante, publicaremos la nueva versión aquí con su fecha, y las inscripciones ya hechas se rigen por la versión que aceptaste.`,
       ],
     },
   ],

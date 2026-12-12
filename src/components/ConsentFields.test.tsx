@@ -66,4 +66,9 @@ describe('ConsentFields', () => {
     expect(terms).toHaveAccessibleDescription(/Debes aceptar los Términos y Condiciones para continuar/)
     expect(screen.getByRole('checkbox', { name: /Política de Privacidad/ })).toHaveAttribute('aria-invalid', 'false')
   })
+
+  it('U-36: las casillas miden al menos 24 px (size-6)', () => {
+    render(<Harness />)
+    for (const box of screen.getAllByRole('checkbox')) expect(box).toHaveClass('size-6')
+  })
 })

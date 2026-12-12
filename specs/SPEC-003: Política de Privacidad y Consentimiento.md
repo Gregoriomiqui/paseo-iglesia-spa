@@ -46,9 +46,11 @@ Nombre de la organización, RUT, domicilio y correo de contacto de privacidad.
 | Requerimiento de transporte | Cada participante | Sí |
 | Correo electrónico y teléfono | Principal | Sí |
 | Correo electrónico y teléfono | Adicionales | No |
-| Nombre de quien hizo el depósito | Quien paga | Sí |
+| Nombre de quien hizo la transferencia | Quien paga | Sí |
 | Imagen del voucher de pago | Quien paga | Sí |
 | Evidencia del consentimiento (§5) | Principal | Sí |
+
+Debe explicar que, si un adicional no tiene correo o teléfono, se registra con los del participante principal (SPEC-001 §5), y que esos datos se usan solo para contactar al principal por ese participante.
 
 Debe advertir que el **voucher puede mostrar datos bancarios** (nombre, número de cuenta, RUT del titular) y recomendar cubrir lo que no corresponda al pago.
 
@@ -241,7 +243,6 @@ buildConsentRecord(versions: { privacy: string; terms: string }, now: Date, stat
 
 ```json
 {
-  "amount": 13500,
   "depositMadeBy": "María Pérez",
   "voucher": "data:image/jpeg;base64,/9j/4AAQ...",
   "consent": {
@@ -293,6 +294,7 @@ IDs con prefijo `PV-` (privacidad). Los tests empiezan con el ID, p. ej. `it('PV
 | `PV-05` | `buildMakePayload` | Con un `ConsentRecord` | El payload incluye `consent` idéntico y mantiene el resto del contrato |
 | `PV-06` | `privacyPolicy` | Estructura del documento | Tiene `id: 'privacy'`, versión no vacía, las 9 secciones de §3 en orden, y `id` de sección únicos |
 | `PV-07` | `privacyPolicy` | Contenido obligatorio | Menciona las 5 finalidades (incluidas fotografías y videos), los derechos de §3.7, el correo `organization.privacyEmail` y a cada tercero de §3.5 |
+| `PV-27` | `privacyPolicy` | Contacto heredado (§3.2) | La sección `datos` dice que un adicional sin correo o teléfono se registra con los del participante principal |
 
 ### 7.2. Componentes
 
@@ -320,7 +322,7 @@ IDs con prefijo `PV-` (privacidad). Los tests empiezan con el ID, p. ej. `it('PV
 
 ## 8. Criterios de Aceptación (Definition of Done)
 
-1. Los tests de SPEC-001, SPEC-002 y `PV-01` a `PV-26` pasan en verde.
+1. Los tests de SPEC-001, SPEC-002 y `PV-01` a `PV-27` pasan en verde.
 2. Estilos **solo con Tailwind**, mobile-first, y con el contraste AA que ya exigen los tokens de `src/index.css`.
 3. Ningún texto legal queda con valores placeholder (`PV-03`) y la iglesia aprobó el contenido de §3.
 4. El contrato nuevo con Make está documentado en SPEC-002 §4.1 y el escenario de Make guarda las columnas de `consent`.

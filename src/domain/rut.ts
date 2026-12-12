@@ -1,6 +1,8 @@
 const SEPARATORS = /[.\-\s]/g
 /** Cuerpo de 1 a 8 dígitos + dígito verificador (0-9 o K). */
 const RUT_SHAPE = /^\d{1,8}[0-9K]$/
+/** Cuerpo mínimo aceptado: rechaza `0-0`, `00000000-0` y RUT demasiado bajos (SPEC-005 §5). */
+export const MIN_RUT_BODY = 1_000_000
 
 function clean(rut: string): string {
   return rut.replace(SEPARATORS, '').toUpperCase()
@@ -40,5 +42,6 @@ export function formatRut(rut: string): string {
 export function validateRut(rut: string): boolean {
   const value = clean(rut)
   if (!RUT_SHAPE.test(value)) return false
+  if (Number(value.slice(0, -1)) < MIN_RUT_BODY) return false
   return computeCheckDigit(value.slice(0, -1)) === value.slice(-1)
 }

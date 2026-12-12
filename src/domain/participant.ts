@@ -1,6 +1,7 @@
 import { validateEmail } from './email'
 import { validatePhone } from './phone'
 import { normalizeRut, validateRut } from './rut'
+import { BUS_FULL_ERROR, canRequestTransport } from './transport'
 import type { Participant, ParticipantErrors } from './types'
 
 export const MAX_NAME_LENGTH = 250
@@ -40,8 +41,13 @@ function validateName(value: string, label: string): string | undefined {
 /**
  * Devuelve un mensaje por cada campo inválido; `{}` significa participante válido.
  * `otherRuts` son los RUT de los demás participantes del mismo registro.
+ * Con `busFull`, solo un menor de 6 años puede marcar que viaja en el bus (SPEC-006).
  */
-export function validateParticipant(p: Participant, otherRuts: string[]): ParticipantErrors {
+export function validateParticipant(
+  p: Participant,
+  otherRuts: string[],
+  { busFull = false }: { busFull?: boolean } = {},
+): ParticipantErrors {
   const errors: ParticipantErrors = {}
 
   const firstNameError = validateName(p.firstName, 'nombre')
@@ -83,6 +89,8 @@ export function validateParticipant(p: Participant, otherRuts: string[]): Partic
 
   if (p.needsTransport === null) {
     errors.needsTransport = 'Indica si viajará en el bus'
+  } else if (p.needsTransport && !canRequestTransport(p.age, busFull)) {
+    errors.needsTransport = BUS_FULL_ERROR
   }
 
   return errors

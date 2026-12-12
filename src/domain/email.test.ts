@@ -13,4 +13,17 @@ describe('validateEmail', () => {
       expect(validateEmail(email)).toBe(false)
     },
   )
+
+  it('V-28: exige al menos 2 letras en el dominio superior', () => {
+    expect(validateEmail('a@b.c')).toBe(false)
+    expect(validateEmail('a@b.c1')).toBe(false)
+    expect(validateEmail('a@b.cl')).toBe(true)
+    expect(validateEmail('a@dominio.museum')).toBe(true)
+  })
+
+  it('V-29: rechaza etiquetas de dominio que empiezan o terminan en guion', () => {
+    expect(validateEmail('a@-gmail.com')).toBe(false)
+    expect(validateEmail('a@gmail-.com')).toBe(false)
+    expect(validateEmail('a@mi-iglesia.cl')).toBe(true)
+  })
 })

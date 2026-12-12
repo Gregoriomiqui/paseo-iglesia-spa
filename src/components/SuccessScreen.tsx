@@ -20,7 +20,8 @@ export function SuccessScreen({ email, participantCount, total }: SuccessScreenP
           Inscribiste a {people} por un total de <span className="font-display font-bold">{formatCLP(total)}</span>.
         </p>
         <p className="text-lg">
-          Cuando confirmemos el pago, enviaremos la entrada con el código QR a <strong className="break-all">{email}</strong>.
+          Cuando confirmemos el pago, enviaremos la entrada con el código QR a:
+          <strong className="mt-1 block [overflow-wrap:anywhere]">{email}</strong>
         </p>
         <p className="text-muted">Si no la ves en unos días, revisa la carpeta de spam.</p>
       </div>

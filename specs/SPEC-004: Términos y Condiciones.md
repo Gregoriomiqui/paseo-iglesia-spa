@@ -1,6 +1,6 @@
 # SPEC-004: Términos y Condiciones
 
-* **Estado:** Borrador para revisión (SDD), v1
+* **Estado:** Borrador para revisión (SDD), v2 (pago solo por transferencia, con los datos de la cuenta, SPEC-005 §2)
 * **Capa:** Contenido (`src/content/legal/`) y presentación (React + Tailwind)
 * **Dependencias:** `SPEC-003` (visor `LegalDialog`, `LegalDocument`, `ConsentFields`, versionado y evidencia de consentimiento), `SPEC-002` (condiciones de transporte y tarifas), Especificación técnica §3
 * **Metodología:** TDD (Vitest + React Testing Library)
@@ -15,7 +15,7 @@ Publicar los **Términos y Condiciones** de la inscripción al paseo, en la URL 
 2. Cómo se mantiene **coherente** con lo que la SPA ya muestra y calcula (§3).
 3. Las pruebas específicas (§5).
 
-**Fuera de alcance:** términos de uso de un sitio en general (la SPA es solo un formulario de inscripción), pasarela de pago (el pago es por depósito o transferencia aparte) y reglas de conducta durante el paseo, salvo las que la iglesia quiera incluir (§2.9).
+**Fuera de alcance:** términos de uso de un sitio en general (la SPA es solo un formulario de inscripción), pasarela de pago (el pago es por transferencia bancaria aparte) y reglas de conducta durante el paseo, salvo las que la iglesia quiera incluir (§2.9).
 
 ## 2. Contenido de los Términos y Condiciones
 
@@ -42,7 +42,8 @@ Reproduce la tabla de tarifas vigente: 0 a 5 años $0, 6 a 10 años $4.500, 11 a
 
 ### 2.4. Pago y comprobante
 
-* El pago se hace por **depósito o transferencia fuera de la SPA**, y luego se adjunta el comprobante (imagen PNG, JPG o JPEG de hasta 5 MB).
+* El pago se hace **solo por transferencia bancaria, fuera de la SPA**, a la cuenta de la organización, y luego se adjunta el comprobante (imagen PNG, JPG o JPEG de hasta 5 MB) en el que se vean el monto, la fecha y la cuenta de destino.
+* La sección termina con la lista de **datos de la cuenta** (titular, RUT, banco, tipo de cuenta, número y correo), construida desde `bankAccount` en `organization.ts` (SPEC-005 §2.2), no escrita a mano. Titular, RUT y correo son los de `organization`.
 * La inscripción queda **recibida**, **no confirmada**, hasta validar el pago. La SPA no informa el estado de la validación.
 * El pago se valida con apoyo de **herramientas automatizadas**, y la organización puede pedir información adicional o rechazar un comprobante ilegible, adulterado o que no corresponda.
 * Mientras no se valide el pago, **no se emite la entrada**.
@@ -57,12 +58,13 @@ Reproduce la tabla de tarifas vigente: 0 a 5 años $0, 6 a 10 años $4.500, 11 a
 
 Reproduce las condiciones de SPEC-002 §2.1 y de la Especificación técnica §3.2:
 
-1. Los menores de 2 años viajan en brazos si el bus va lleno, y sus padres o apoderados ceden el asiento.
+1. El bus de acercamiento tiene un límite de 65 personas (SPEC-006).
 2. Salida única desde la iglesia, sin paradas intermedias hasta el recinto.
-3. El horario de salida se comunica en los servicios de la iglesia y/o el mismo día o el día anterior.
-4. El regreso no tiene paradas intermedias; la única parada es la iglesia.
+3. El regreso no tiene paradas intermedias; la única parada es la iglesia.
+4. El horario de salida se comunica en los servicios de la iglesia y/o el mismo día o el día anterior.
+5. Si no quedan asientos en el bus, los menores de 6 años viajan en el asiento de su apoderado.
 
-Además: **los cupos de transporte son limitados**, los anuncia la tesorería en la iglesia (con el correo de contacto para más información) y pedir transporte **no garantiza** un cupo.
+Además: **los cupos de transporte son limitados** (el bus tiene un límite de 65 personas), los anuncia la tesorería en la iglesia (con el correo de contacto para más información) y pedir transporte **no garantiza** un cupo.
 
 ### 2.7. Cambios, cancelaciones y devoluciones
 
@@ -99,13 +101,15 @@ Breve: el contenido y la identidad visual de la SPA pertenecen a la organizació
 El riesgo principal de este documento es que **diga algo distinto de lo que la SPA hace**. Para evitarlo:
 
 1. **Las tarifas del documento salen de `fares.ts`**, no se escriben a mano. `termsAndConditions.ts` construye el texto de §2.3 con las constantes y `formatCLP`, así que si se cambia una tarifa, cambia el documento y la tabla de `EventInfoBanner`.
-2. **El máximo de participantes** (5) y **el tamaño máximo del voucher** (5 MB) se importan de las constantes del dominio (`participant`, `voucher`), no se repiten.
-3. **Las condiciones de transporte** de §2.6 se importan de una única fuente compartida con `EventInfoBanner`. Si hoy están dentro del componente, se extraen a `src/content/transportRules.ts` y ambos las consumen.
-4. Cualquier cambio en esas reglas **sube la versión** del documento (§4).
+2. **Los datos de la cuenta** salen de `bankAccount` (`organization.ts`), la misma fuente que usa la pantalla de pago (SPEC-005 §2.3).
+3. **El máximo de participantes** (5) y **el tamaño máximo del voucher** (5 MB) se importan de las constantes del dominio (`participant`, `voucher`), no se repiten.
+4. **Las condiciones de transporte** de §2.6 se importan de una única fuente compartida con `EventInfoBanner`. Si hoy están dentro del componente, se extraen a `src/content/transportRules.ts` y ambos las consumen.
+5. Cualquier cambio en esas reglas **sube la versión** del documento (§4).
 
 ## 4. Versionado
 
-* `termsAndConditions.version` es una fecha `AAAA-MM-DD` y se cambia **en el mismo commit** que cualquier cambio sustantivo de contenido (no en correcciones tipográficas).
+* `termsAndConditions.version` sale de `TERMS_VERSION` (`organization.ts`), separada de `PRIVACY_VERSION` de la Política de Privacidad: así un cambio en los Términos no obliga a cambiar la versión de la Política.
+* Es una fecha `AAAA-MM-DD` y se cambia **en el mismo commit** que cualquier cambio sustantivo de contenido (no en correcciones tipográficas).
 * El test `TC-07` guarda una **huella del contenido** (hash del documento serializado) junto a la versión, de modo que un cambio de contenido sin cambio de versión hace fallar la suite. Al subir la versión, se actualiza la huella en el mismo commit.
 * La versión vigente es la que viaja en `consent.termsVersion` (SPEC-003 §5.1).
 
@@ -119,7 +123,7 @@ IDs con prefijo `TC-` (términos y condiciones). El mecanismo común (visor, cas
 | `TC-02` | `termsAndConditions` | Tarifas | El texto contiene `$0`, `$4.500` y `$9.000`, formados desde `fares.ts` |
 | `TC-03` | `termsAndConditions` | Sección de cambios y devoluciones con texto placeholder | El test falla, así que no se puede publicar sin definir la política (§2.7) |
 | `TC-04` | `termsAndConditions` | Límites | El texto menciona "5 participantes" y "5 MB", tomados de las constantes del dominio |
-| `TC-05` | `termsAndConditions` / `EventInfoBanner` | Reglas de transporte | Las 4 reglas del documento son **idénticas** a las del banner (misma fuente) |
+| `TC-05` | `termsAndConditions` / `EventInfoBanner` | Reglas de transporte | Las 5 reglas del documento son **idénticas** a las del banner (misma fuente) |
 | `TC-06` | `termsAndConditions` | Ninguna sección vacía | Toda sección tiene al menos un párrafo o un ítem |
 | `TC-07` | `termsAndConditions` | Cambio de contenido sin cambio de versión | La huella no coincide con la versión y el test falla |
 | `TC-08` | `LegalPage` | Ruta `/terminos` | Muestra el documento completo con título, versión e índice de secciones (cubre la URL pública de SPEC-003 §4.5) |
@@ -128,11 +132,13 @@ IDs con prefijo `TC-` (términos y condiciones). El mecanismo común (visor, cas
 | `TC-11` | `LegalDialog` | Cerrar el diálogo de términos con la casilla aún sin marcar | La casilla **no** se marca sola: leer el documento no equivale a aceptarlo |
 | `TC-12` | `termsAndConditions` | Cupos de transporte | La sección de transporte dice que los cupos son limitados, que los anuncia la tesorería, e incluye el correo de contacto |
 | `TC-13` | `termsAndConditions` | Mayoría de edad y menores | El texto exige que el principal sea mayor de edad y que los menores no asistan solos |
+| `TC-14` | `termsAndConditions` | Datos de pago | La sección `pago` habla de transferencia (no de depósito) y lista titular, RUT, banco, tipo, número de cuenta y correo tomados de `bankAccount` |
+| `TC-15` | `termsAndConditions` | Cupo del bus | La sección `transporte` dice "límite de 65 personas" (desde `BUS_CAPACITY`) y la regla de los menores de 6 años (SPEC-006) |
 
 ## 6. Decisiones abiertas (las define la iglesia)
 
 1. **Resuelta** (§2.7): contactar a la tesorería.
-2. **Resuelta** (§2.6): los cupos de transporte son **limitados** y los anuncia la tesorería en la iglesia; pedir transporte no garantiza cupo. No se publica un número.
+2. **Resuelta** (§2.6): los cupos de transporte son **limitados** y los anuncia la tesorería en la iglesia; pedir transporte no garantiza cupo. Desde SPEC-006 se publica el límite del bus: 65 personas.
 3. **Resuelta** (§2.8): los menores no pueden asistir solos y el participante principal es siempre mayor de edad. Se valida en el dominio (SPEC-001 §3.7, `V-25`).
 4. **Resuelta** (§2.9): sí se toman fotos y videos, con una **tercera casilla propia** en el paso de pago, obligatoria por decisión de la iglesia (ver nota legal abajo).
 5. **Resuelta:** datos del responsable en `organization.ts`.
@@ -142,7 +148,7 @@ IDs con prefijo `TC-` (términos y condiciones). El mecanismo común (visor, cas
 
 ## 7. Criterios de Aceptación (Definition of Done)
 
-1. Los tests de SPEC-001, SPEC-002, SPEC-003 y `TC-01` a `TC-13` pasan en verde.
+1. Los tests de SPEC-001, SPEC-002, SPEC-003 y `TC-01` a `TC-15` pasan en verde.
 2. Tarifas, límites y condiciones de transporte salen de **una sola fuente**: no hay copias que puedan divergir.
 3. Las decisiones de §6 están resueltas y no queda ningún placeholder en el texto publicado.
 4. La iglesia aprobó el contenido, y `version` y la huella de `TC-07` están al día.

@@ -30,9 +30,10 @@ export interface RegistrationSummary {
 }
 
 export interface MakePayload {
-  amount: number
+  submissionId: string // UUID generated once per registration; reused on retries so Make can deduplicate
   depositMadeBy: string
   voucher: string // data URL: "data:image/png;base64,..." or "data:image/jpeg;base64,..."
+  voucherMimeType: string // "image/png" | "image/jpeg", taken from the voucher data URL
   consent: ConsentRecord
   participants: {
     nameAndLastName: string

@@ -57,6 +57,11 @@ describe('privacyPolicy', () => {
     expect(fullText).toMatch(/no solicita ni accede a datos de cuentas de Google/)
   })
 
+  it('PV-27: explica que un adicional sin correo o teléfono usa los del principal', () => {
+    const datos = JSON.stringify(privacyPolicy.sections.find((s) => s.id === 'datos'))
+    expect(datos).toMatch(/sin correo o teléfono se registra con los del participante principal/)
+  })
+
   it('ninguna sección queda vacía', () => {
     for (const s of privacyPolicy.sections) {
       expect(s.paragraphs.length + (s.items?.length ?? 0), s.id).toBeGreaterThan(0)

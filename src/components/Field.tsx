@@ -44,18 +44,26 @@ export function Field({ id, label, optional, hint, error, children }: FieldProps
 interface RadioGroupProps<T extends string> {
   name: string
   legend: string
-  options: { value: T; label: string }[]
+  options: { value: T; label: string; disabled?: boolean }[]
   value: T | ''
   onChange: (value: T) => void
+  hint?: string
   error?: string
 }
 
-export function RadioGroup<T extends string>({ name, legend, options, value, onChange, error }: RadioGroupProps<T>) {
+export function RadioGroup<T extends string>({ name, legend, options, value, onChange, hint, error }: RadioGroupProps<T>) {
+  const hintId = `${name}-hint`
   const errorId = `${name}-error`
+  const describedBy = [hint && hintId, error && errorId].filter(Boolean).join(' ') || undefined
 
   return (
-    <fieldset aria-describedby={error ? errorId : undefined}>
+    <fieldset aria-describedby={describedBy}>
       <legend className="mb-1.5 font-bold">{legend}</legend>
+      {hint && (
+        <p id={hintId} className="mb-1.5 text-sm text-muted">
+          {hint}
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-2">
         {options.map((option) => (
           <label
@@ -64,6 +72,7 @@ export function RadioGroup<T extends string>({ name, legend, options, value, onC
               'flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border bg-white px-4 ' +
               'has-checked:border-brand has-checked:bg-brand/8 has-checked:font-bold ' +
               'has-focus-visible:ring-3 has-focus-visible:ring-brand/30 ' +
+              'has-disabled:cursor-not-allowed has-disabled:bg-line/40 has-disabled:text-muted ' +
               (error ? 'border-error' : 'border-field')
             }
           >
@@ -72,8 +81,9 @@ export function RadioGroup<T extends string>({ name, legend, options, value, onC
               name={name}
               value={option.value}
               checked={value === option.value}
+              disabled={option.disabled}
               onChange={() => onChange(option.value)}
-              className="size-5 accent-brand"
+              className="size-6 shrink-0 accent-brand"
             />
             {option.label}
           </label>

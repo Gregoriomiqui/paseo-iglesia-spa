@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { bankAccount } from '../content/legal/organization'
 import type { ConsentState } from '../domain/consent'
 import { makeParticipant } from '../domain/testUtils'
 import type { PaymentData } from '../domain/types'
@@ -32,6 +33,16 @@ function image(bytes: number, name: string, type: string) {
 }
 
 describe('PaymentStep', () => {
+  it('U-23: muestra los datos de la cuenta para transferir y el monto', () => {
+    render(<Harness onSubmit={() => {}} />)
+
+    const details = screen.getByRole('region', { name: 'Datos para la transferencia' })
+    for (const value of [bankAccount.bankName, bankAccount.accountType, bankAccount.accountNumber, bankAccount.holderName, bankAccount.holderRut, bankAccount.email]) {
+      expect(details).toHaveTextContent(value)
+    }
+    expect(details).toHaveTextContent('$9.000')
+  })
+
   it('U-12: un .pdf muestra error de tipo y no permite finalizar', async () => {
     const onSubmit = vi.fn()
     const user = userEvent.setup({ applyAccept: false })
@@ -61,10 +72,10 @@ describe('PaymentStep', () => {
     const user = userEvent.setup()
     render(<Harness onSubmit={onSubmit} />)
 
-    await user.clear(screen.getByLabelText('Nombre de quien hizo el depósito'))
+    await user.clear(screen.getByLabelText('Nombre de quien hizo la transferencia'))
     await user.click(screen.getByRole('button', { name: 'Finalizar inscripción' }))
 
-    expect(screen.getByText('Ingresa el nombre de quien hizo el depósito')).toBeInTheDocument()
+    expect(screen.getByText('Ingresa el nombre de quien hizo la transferencia')).toBeInTheDocument()
     expect(screen.getByText('Adjunta el comprobante de pago')).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
   })
@@ -132,12 +143,12 @@ describe('PaymentStep', () => {
     it('PV-13: abrir y cerrar un documento conserva lo escrito', async () => {
       const user = userEvent.setup()
       render(<Harness onSubmit={() => {}} />)
-      await user.type(screen.getByLabelText('Nombre de quien hizo el depósito'), ' Pérez')
+      await user.type(screen.getByLabelText('Nombre de quien hizo la transferencia'), ' Pérez')
 
       await user.click(screen.getByRole('button', { name: 'Política de Privacidad' }))
       await user.click(screen.getByRole('button', { name: 'Cerrar' }))
 
-      expect(screen.getByLabelText('Nombre de quien hizo el depósito')).toHaveValue('María Pérez')
+      expect(screen.getByLabelText('Nombre de quien hizo la transferencia')).toHaveValue('María Pérez')
     })
 
     it('PV-19: al entrar ningún campo tiene el foco', () => {

@@ -9,5 +9,18 @@ export const organization = {
   retentionDays: 90,
 }
 
-/** Fecha de publicación de la versión vigente de ambos documentos. */
-export const LEGAL_VERSION = '2026-12-05'
+/** Cuenta a la que se transfiere el pago (SPEC-005 §2.2). Titular, RUT y correo son los de la organización. */
+export const bankAccount = {
+  bankName: 'Banco de Chile',
+  accountType: 'Cuenta Corriente',
+  accountNumber: '0240-2264-503',
+  holderName: organization.legalName,
+  holderRut: organization.rut,
+  email: organization.privacyEmail,
+}
+
+/** Fecha de publicación de la versión vigente de la Política de Privacidad. */
+export const PRIVACY_VERSION = '2026-12-11'
+
+/** Fecha de publicación de la versión vigente de los Términos y Condiciones (SPEC-004 §4). */
+export const TERMS_VERSION = '2026-12-11'
