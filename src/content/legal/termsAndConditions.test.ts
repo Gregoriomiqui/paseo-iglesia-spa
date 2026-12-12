@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { FARE_ADULT, FARE_CHILD } from '../../domain/fares'
 import { MAX_PARTICIPANTS } from '../../domain/participant'
+import { BUS_CAPACITY, LAP_CHILD_MAX_AGE } from '../../domain/transport'
 import { MAX_VOUCHER_BYTES } from '../../domain/voucher'
 import { formatCLP } from '../../ui/format'
 import { TRANSPORT_RULES } from '../transportRules'
-import { organization } from './organization'
+import { bankAccount, organization } from './organization'
 import { termsAndConditions } from './termsAndConditions'
 
 const fullText = JSON.stringify(termsAndConditions)
@@ -20,6 +21,7 @@ function fingerprint(doc: unknown): string {
 /** Si cambias el contenido, sube `version` y actualiza esta huella en el mismo commit. */
 const VERSION_FINGERPRINTS: Record<string, string> = {
   '2026-12-05': '33a1d2c3',
+  '2026-12-11': '5414b262',
 }
 
 describe('termsAndConditions', () => {
@@ -66,6 +68,13 @@ describe('termsAndConditions', () => {
     expect(section.items).toEqual(TRANSPORT_RULES)
   })
 
+  it('TC-15: la sección de transporte indica el cupo del bus y la regla de los menores de 6', () => {
+    const section = termsAndConditions.sections.find((s) => s.id === 'transporte')!
+    const text = [...section.paragraphs, ...(section.items ?? [])].join(' ')
+    expect(text).toContain(`límite de ${BUS_CAPACITY} personas`)
+    expect(text).toContain(`menores de ${LAP_CHILD_MAX_AGE + 1} años viajan en el asiento de su apoderado`)
+  })
+
   it('TC-06: ninguna sección queda vacía', () => {
     for (const s of termsAndConditions.sections) {
       expect(s.paragraphs.length + (s.items?.length ?? 0), s.id).toBeGreaterThan(0)
@@ -89,5 +98,22 @@ describe('termsAndConditions', () => {
   it('TC-13: exige que el principal sea mayor de edad y que los menores no vayan solos', () => {
     expect(fullText).toMatch(/mayor de edad/)
     expect(fullText).toMatch(/no pueden asistir solos/)
+  })
+
+  it('TC-14: el pago es por transferencia a la cuenta de organization.ts', () => {
+    const section = termsAndConditions.sections.find((s) => s.id === 'pago')!
+    const text = [...section.paragraphs, ...(section.items ?? [])].join(' ')
+    expect(text).toMatch(/transferencia/)
+    expect(text).not.toMatch(/depósito/i)
+    for (const value of [
+      bankAccount.bankName,
+      bankAccount.accountType,
+      bankAccount.accountNumber,
+      bankAccount.holderName,
+      bankAccount.holderRut,
+      bankAccount.email,
+    ]) {
+      expect(section.items, value).toContainEqual(expect.stringContaining(value))
+    }
   })
 })

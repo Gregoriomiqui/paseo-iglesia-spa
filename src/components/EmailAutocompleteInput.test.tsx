@@ -71,4 +71,31 @@ describe('EmailAutocompleteInput', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
     expect(input).toHaveValue('ana@g')
   })
+
+  it('U-34: al salir de "juan@gmial.com" sugiere la corrección, sin marcarlo como error', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const input = screen.getByRole('combobox', { name: 'Correo' })
+
+    await user.type(input, 'juan@gmial.com')
+    expect(screen.queryByRole('button', { name: /Quisiste decir/ })).not.toBeInTheDocument()
+    await user.tab()
+
+    const suggestion = screen.getByRole('button', { name: '¿Quisiste decir juan@gmail.com?' })
+    expect(input).not.toHaveAttribute('aria-invalid', 'true')
+    await user.click(suggestion)
+
+    expect(input).toHaveValue('juan@gmail.com')
+    expect(screen.queryByRole('button', { name: /Quisiste decir/ })).not.toBeInTheDocument()
+  })
+
+  it('no sugiere nada para un dominio correcto', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+
+    await user.type(screen.getByRole('combobox', { name: 'Correo' }), 'juan@gmail.com')
+    await user.tab()
+
+    expect(screen.queryByRole('button', { name: /Quisiste decir/ })).not.toBeInTheDocument()
+  })
 })

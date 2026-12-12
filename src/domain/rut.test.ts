@@ -23,6 +23,16 @@ describe('validateRut', () => {
     expect(validateRut('10.000.004-1')).toBe(false)
   })
 
+  it.each(['0-0', '00000000-0', '0'])('V-26: rechaza un RUT de solo ceros: %j', (rut) => {
+    expect(validateRut(rut)).toBe(false)
+  })
+
+  it('V-27: exige un cuerpo de al menos 1.000.000', () => {
+    expect(validateRut('999999-K')).toBe(false)
+    expect(validateRut('1000000-9')).toBe(true)
+    expect(validateRut('01.000.000-9')).toBe(true)
+  })
+
   it.each(['', '   ', '5', 'abc', '12.345.678-X', '123456789-0'])(
     'rechaza entrada vacía, de largo inválido o con caracteres inválidos: %j',
     (rut) => {

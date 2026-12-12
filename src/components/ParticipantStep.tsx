@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { MAX_AGE, MAX_NAME_LENGTH, validateParticipant } from '../domain/participant'
+import { MAX_AGE, MAX_NAME_LENGTH, MAX_PARTICIPANTS, validateParticipant } from '../domain/participant'
 import { formatPhone, validatePhone } from '../domain/phone'
 import { formatRut } from '../domain/rut'
+import { BUS_CAPACITY, canRequestTransport, LAP_CHILD_MAX_AGE } from '../domain/transport'
 import type { Participant, ParticipantField, Sex } from '../domain/types'
 import { dangerTextButton, inputClass, primaryButton, secondaryButton, textButton } from '../ui/styles'
 import { EmailAutocompleteInput } from './EmailAutocompleteInput'
@@ -16,6 +17,8 @@ interface ParticipantStepProps {
   isLast: boolean
   canAddMore: boolean
   revealErrors: boolean
+  /** El bus de acercamiento no tiene asientos libres (SPEC-006). */
+  busFull: boolean
   onChange: (participant: Participant) => void
   onRevealErrors: () => void
   onAddAnother: () => void
@@ -30,10 +33,6 @@ const SEX_OPTIONS: { value: Sex; label: string }[] = [
   { value: 'masculino', label: 'Masculino' },
 ]
 
-const TRANSPORT_OPTIONS = [
-  { value: 'yes', label: 'Sí' },
-  { value: 'no', label: 'No' },
-] as const
 
 export function ParticipantStep({
   participant,
@@ -43,6 +42,7 @@ export function ParticipantStep({
   isLast,
   canAddMore,
   revealErrors,
+  busFull,
   onChange,
   onRevealErrors,
   onAddAnother,
@@ -58,7 +58,7 @@ export function ParticipantStep({
     firstNameRef.current?.focus({ preventScroll: true })
   }, [])
 
-  const errors = validateParticipant(participant, previousRuts)
+  const errors = validateParticipant(participant, previousRuts, { busFull })
   const isValid = Object.keys(errors).length === 0
   const errorFor = (field: ParticipantField) => (revealErrors || touched[field] ? errors[field] : undefined)
   const touch = (field: ParticipantField) => setTouched((t) => ({ ...t, [field]: true }))
@@ -67,6 +67,17 @@ export function ParticipantStep({
 
   const fieldId = (field: ParticipantField) => `${participant.id}-${field}`
   const isPrincipal = participant.isPrincipal
+
+  const transportAllowed = canRequestTransport(participant.age, busFull)
+  const transportOptions = [
+    { value: 'yes' as const, label: 'Sí', disabled: !transportAllowed },
+    { value: 'no' as const, label: 'No' },
+  ]
+  const transportHint = !busFull
+    ? undefined
+    : transportAllowed
+      ? `El bus está lleno: un menor de ${LAP_CHILD_MAX_AGE + 1} años viaja en el asiento de su apoderado.`
+      : `El bus de acercamiento ya completó sus ${BUS_CAPACITY} asientos.`
 
   function handleNext() {
     if (isValid) onNext()
@@ -83,7 +94,7 @@ export function ParticipantStep({
           <p className="mt-1 text-muted">
             {isPrincipal
               ? 'Tus datos. Eres el contacto principal de la inscripción.'
-              : 'Correo y teléfono son opcionales para esta persona.'}
+              : 'Correo y teléfono son opcionales para esta persona. Si los dejas vacíos, usaremos los del contacto principal.'}
           </p>
         </div>
         {onRemove && (
@@ -230,8 +241,9 @@ export function ParticipantStep({
           <RadioGroup
             name={fieldId('needsTransport')}
             legend="¿Viajará en el bus de acercamiento?"
-            options={[...TRANSPORT_OPTIONS]}
+            options={transportOptions}
             value={participant.needsTransport === null ? '' : participant.needsTransport ? 'yes' : 'no'}
+            hint={transportHint}
             onChange={(value) => {
               set('needsTransport', value === 'yes')
               touch('needsTransport')
@@ -270,6 +282,11 @@ export function ParticipantStep({
             </div>
             {canAddMore && !isValid && (
               <p className="text-sm text-muted">Completa los datos de esta persona para agregar a alguien más.</p>
+            )}
+            {!canAddMore && (
+              <p className="text-sm text-muted">
+                Máximo {MAX_PARTICIPANTS} personas por inscripción. Si son más, haz otra inscripción.
+              </p>
             )}
           </div>
         ) : (

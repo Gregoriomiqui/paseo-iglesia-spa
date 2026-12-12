@@ -58,7 +58,10 @@ La aplicación debe calcular automáticamente el monto total a pagar al finaliza
 
 La página debe indicar explícitamente las siguientes reglas:
 
-* **Menores de 2 años:** Viajarán en brazos en los buses de acercamiento en caso de que el bus vaya lleno (*full*). En ese escenario, los padres o apoderados deben ceder el asiento del menor y llevarlo en brazos.
+* **Límite de asientos:** El bus de acercamiento tiene un límite de **65 personas**. Cuando la tabla `transport` de Supabase llega a 65 filas, el formulario deja de permitir marcar transporte (ver SPEC-006).
+
+
+* **Menores de 6 años:** Si no quedan asientos en el bus, viajan en el asiento de su apoderado (reemplaza la regla anterior de los menores de 2 años en brazos).
 
 
 * **Trayecto de ida:** El bus saldrá únicamente desde la iglesia, no tendrá paradas en el camino y llegará directo al recinto.
@@ -149,7 +152,7 @@ El formulario se estructurará en múltiples pasos (*steps*) por participante, p
 
 El paso final del formulario debe incluir:
 
-* **Persona depositante:** Campo obligatorio para indicar quién realizó el depósito.
+* **Persona que transfiere:** Campo obligatorio para indicar quién realizó la transferencia (campo `depositMadeBy`).
 
 
 * **Voucher / Comprobante de pago:** Campo para adjuntar el comprobante de pago como imagen (PNG, JPG o JPEG). Se envía a Make codificado en base64 (ver SPEC-002 §4).

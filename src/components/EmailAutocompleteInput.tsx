@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
-import { getEmailSuggestions } from '../domain/emailSuggestions'
+import { getEmailSuggestions, getEmailTypoSuggestion } from '../domain/emailSuggestions'
 import { inputClass } from '../ui/styles'
 
 interface EmailAutocompleteInputProps {
@@ -15,10 +15,13 @@ interface EmailAutocompleteInputProps {
 export function EmailAutocompleteInput({ id, value, onChange, onBlur, required, ...aria }: EmailAutocompleteInputProps) {
   const [dismissed, setDismissed] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
+  /** La sugerencia de typo se muestra solo después de salir del campo. */
+  const [checkTypo, setCheckTypo] = useState(false)
 
   const listId = `${id}-suggestions`
   const suggestions = getEmailSuggestions(value)
   const expanded = !dismissed && suggestions.length > 0
+  const typoSuggestion = checkTypo ? getEmailTypoSuggestion(value.trim()) : null
 
   function select(suggestion: string) {
     onChange(suggestion)
@@ -73,10 +76,12 @@ export function EmailAutocompleteInput({ id, value, onChange, onBlur, required, 
           onChange(event.target.value)
           setDismissed(false)
           setActiveIndex(-1)
+          setCheckTypo(false)
         }}
         onFocus={() => setDismissed(false)}
         onBlur={() => {
           setDismissed(true)
+          setCheckTypo(true)
           onBlur?.()
         }}
         onKeyDown={handleKeyDown}
@@ -107,6 +112,25 @@ export function EmailAutocompleteInput({ id, value, onChange, onBlur, required, 
           })}
         </ul>
       )}
+      <div aria-live="polite">
+        {typoSuggestion && (
+          <button
+            type="button"
+            className={
+              'mt-1.5 inline-flex min-h-11 items-center rounded text-left text-sm text-brand underline underline-offset-4 ' +
+              'hover:text-brand-dark focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand'
+            }
+            onClick={() => {
+              onChange(typoSuggestion)
+              setCheckTypo(false)
+            }}
+          >
+            <span>
+              ¿Quisiste decir <strong className="[overflow-wrap:anywhere]">{typoSuggestion}</strong>?
+            </span>
+          </button>
+        )}
+      </div>
     </div>
   )
 }

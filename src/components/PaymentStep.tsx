@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { organization } from '../content/legal/organization'
 import { validateConsent, type ConsentState } from '../domain/consent'
 import { calculateRegistrationSummary } from '../domain/fares'
 import type { Participant, PaymentData } from '../domain/types'
 import { VOUCHER_ACCEPT, validateVoucher } from '../domain/voucher'
 import { formatCLP } from '../ui/format'
 import { inputClass, primaryButton, textButton } from '../ui/styles'
+import { MAKE_DEDUPLICATES } from '../infra/submitRegistration'
+import { BankTransferDetails } from './BankTransferDetails'
 import { ConsentFields } from './ConsentFields'
 import { Field } from './Field'
+import type { SubmissionErrorReason } from './submissionError'
 import { CONSENT_FIELD_IDS, type SubmissionStatus } from './types'
 
 interface PaymentStepProps {
@@ -18,17 +22,56 @@ interface PaymentStepProps {
   onBack: () => void
   onSubmit: () => void
   status: SubmissionStatus
+  /** Por qué falló el último envío; solo se usa con `status === 'error'`. */
+  errorReason?: SubmissionErrorReason
 }
 
-export function PaymentStep({ participants, paymentData, onChange, consent, onConsentChange, onBack, onSubmit, status }: PaymentStepProps) {
+const ERROR_MESSAGES: Record<SubmissionErrorReason, { title: string; detail: string }> = {
+  connection: {
+    title: 'No pudimos confirmar el envío.',
+    detail: MAKE_DEDUPLICATES
+      ? 'Revisa tu conexión y vuelve a intentarlo: si ya se había recibido, no se duplicará. Tus datos siguen aquí.'
+      : 'Revisa tu conexión y vuelve a intentarlo. Tus datos siguen aquí.',
+  },
+  rejected: {
+    title: 'La inscripción fue rechazada.',
+    detail: `Escríbenos a ${organization.privacyEmail} para ayudarte. Tus datos siguen aquí.`,
+  },
+  unavailable: {
+    title: 'El servicio no está disponible en este momento.',
+    detail: 'Vuelve a intentarlo en unos minutos. Tus datos siguen aquí.',
+  },
+  config: {
+    title: 'La inscripción no está disponible.',
+    detail: `Escríbenos a ${organization.privacyEmail} para inscribirte.`,
+  },
+}
+
+export function PaymentStep({
+  participants,
+  paymentData,
+  onChange,
+  consent,
+  onConsentChange,
+  onBack,
+  onSubmit,
+  status,
+  errorReason = 'connection',
+}: PaymentStepProps) {
   const [revealErrors, setRevealErrors] = useState(false)
   const [touched, setTouched] = useState({ depositMadeBy: false, voucher: false })
 
   const summary = calculateRegistrationSummary(participants)
-  const depositError = paymentData.depositMadeBy.trim() ? undefined : 'Ingresa el nombre de quien hizo el depósito'
+  const depositError = paymentData.depositMadeBy.trim() ? undefined : 'Ingresa el nombre de quien hizo la transferencia'
   const voucherError = validateVoucher(paymentData.voucher) ?? undefined
   const consentErrors = validateConsent(consent)
   const submitting = status === 'submitting'
+  const errorRef = useRef<HTMLDivElement>(null)
+
+  // Al fallar el envío, el foco va al mensaje de error (SPEC-005 §3.7).
+  useEffect(() => {
+    if (status === 'error') errorRef.current?.focus()
+  }, [status])
 
   function handleSubmit() {
     const consentInvalid = Object.keys(consentErrors).length > 0
@@ -49,7 +92,7 @@ export function PaymentStep({ participants, paymentData, onChange, consent, onCo
         <h2 id="payment-title" className="font-display text-2xl font-bold sm:text-3xl">
           Resumen y pago
         </h2>
-        <p className="mt-1 text-muted">Transfiere el total y adjunta el comprobante para terminar la inscripción.</p>
+        <p className="mt-1 text-muted">Transfiere el total a la cuenta indicada y adjunta el comprobante para terminar la inscripción.</p>
       </header>
 
       <section aria-labelledby="ticket-title" className="overflow-hidden rounded-2xl bg-white">
@@ -81,10 +124,12 @@ export function PaymentStep({ participants, paymentData, onChange, consent, onCo
         </dl>
       </section>
 
+      <BankTransferDetails total={summary.total} />
+
       <form noValidate onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-5">
         <Field
           id="depositMadeBy"
-          label="Nombre de quien hizo el depósito"
+          label="Nombre de quien hizo la transferencia"
           error={revealErrors || touched.depositMadeBy ? depositError : undefined}
         >
           {(a11y) => (
@@ -138,9 +183,14 @@ export function PaymentStep({ participants, paymentData, onChange, consent, onCo
       </form>
 
       {status === 'error' && (
-        <div role="alert" className="rounded-lg border-l-4 border-error bg-error/8 px-4 py-3">
-          <p className="font-bold text-error">No pudimos enviar la inscripción.</p>
-          <p className="mt-1">Revisa tu conexión y vuelve a intentarlo. Tus datos siguen aquí.</p>
+        <div
+          ref={errorRef}
+          role="alert"
+          tabIndex={-1}
+          className="rounded-lg border-l-4 border-error bg-error/8 px-4 py-3 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-error"
+        >
+          <p className="font-bold text-error">{ERROR_MESSAGES[errorReason].title}</p>
+          <p className="mt-1 [overflow-wrap:anywhere]">{ERROR_MESSAGES[errorReason].detail}</p>
         </div>
       )}
 
