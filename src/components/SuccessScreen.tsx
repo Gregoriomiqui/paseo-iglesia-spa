@@ -1,3 +1,4 @@
+import { organization } from '../content/legal/organization'
 import { formatCLP } from '../ui/format'
 
 interface SuccessScreenProps {
@@ -24,6 +25,16 @@ export function SuccessScreen({ email, participantCount, total }: SuccessScreenP
           <strong className="mt-1 block [overflow-wrap:anywhere]">{email}</strong>
         </p>
         <p className="text-muted">Si no la ves en unos días, revisa la carpeta de spam.</p>
+        <p className="border-t border-line pt-4">
+          Para más información o dudas, escribe a{' '}
+          <a
+            href={`mailto:${organization.privacyEmail}`}
+            className="rounded font-bold text-brand underline underline-offset-4 [overflow-wrap:anywhere] hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            {organization.privacyEmail}
+          </a>
+          .
+        </p>
       </div>
     </section>
   )

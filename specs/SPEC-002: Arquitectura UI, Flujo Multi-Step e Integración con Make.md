@@ -162,7 +162,7 @@ Formulario reutilizable para el participante principal y hasta 4 adicionales (m�
 
 ### 4.2. Manejo de la respuesta
 
-* **Éxito (`2xx`):** se muestra una pantalla de confirmación que indica que el registro fue **recibido** y que, cuando se valide el pago, la entrada digital con código QR llegará al correo del participante principal. La SPA no hace seguimiento del estado del pago.
+* **Éxito (`2xx`):** se muestra una pantalla de confirmación que indica que el registro fue **recibido** y que, cuando se valide el pago, la entrada digital con código QR llegará al correo del participante principal. Al final dice "Para más información o dudas, escribe a" con un enlace `mailto:` a `organization.privacyEmail` (tesoreriacymlaflorida@gmail.com). La SPA no hace seguimiento del estado del pago.
 * **Mientras se espera:** `SubmittingOverlay`, un `<dialog>` modal con fondo `ink/70` que bloquea toda la pantalla y no se puede cerrar; el navegador pide confirmación si se intenta salir de la página (SPEC-005 §3.7).
 * **Error (`4xx` / `5xx` / red / timeout):** se muestra una alerta con el mensaje según el motivo (SPEC-005 §3.6), con el foco en ella y sin borrar los datos del formulario, para que el usuario pueda reintentar.
 
@@ -199,6 +199,7 @@ Toda variable `VITE_*` se incluye en el bundle público, así que cualquier pers
 | `U-45` | `RegistrationWizard` | Bus lleno; adulto | "Sí" deshabilitado y se ve "ya completó sus 65 asientos" (SPEC-006) |
 | `U-46` | `RegistrationWizard` | Bus lleno; menor de 6 | "Sí" habilitado y se ve "viaja en el asiento de su apoderado" (SPEC-006) |
 | `U-47` | `RegistrationWizard` | 64 asientos tomados o conteo `null` | "Sí" habilitado para un adulto (SPEC-006) |
+| `U-48` | `SuccessScreen` | Envío exitoso | Dice "Para más información o dudas, escribe a" con un enlace `mailto:` a `organization.privacyEmail` |
 | `U-18` a `U-41` | varios | Datos de transferencia, envío robusto, pantalla de espera, "Deshacer", máximo, typo de correo y objetivos táctiles | Definidos en SPEC-005 §13.2 y §13.3 |
 
 > Los casos de consentimiento, visor y rutas tienen su matriz completa en SPEC-003 (`PV-01` a `PV-27`) y SPEC-004 (`TC-01` a `TC-13`). Los `U-15` a `U-17` son los puntos de entrada de integración desde esta capa.
@@ -207,6 +208,6 @@ Toda variable `VITE_*` se incluye en el bundle público, así que cualquier pers
 
 ## 6. Criterios de Aceptación (Definition of Done)
 
-1. Todos los tests de SPEC-001, SPEC-002 (`U-01` a `U-47`), SPEC-003, SPEC-004, SPEC-005 y SPEC-006 pasan en verde.
+1. Todos los tests de SPEC-001, SPEC-002 (`U-01` a `U-48`), SPEC-003, SPEC-004, SPEC-005 y SPEC-006 pasan en verde.
 2. Los estilos se implementan **solo con Tailwind CSS** (sin CSS-in-JS ni Styled Components), con diseño responsivo *mobile-first*.
 3. No hay valores hardcodeados: la URL y la API key se inyectan con `import.meta.env.VITE_MAKE_WEBHOOK_URL` y `import.meta.env.VITE_MAKE_API_KEY`.
