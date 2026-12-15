@@ -61,6 +61,7 @@ Solo estas, y ninguna otra sin un nuevo consentimiento:
 1. Gestionar la inscripción y la logística del paseo (cupos, transporte).
 2. Calcular y **validar el pago**, incluido el análisis automatizado del voucher.
 3. Emitir y enviar la entrada digital con código QR al correo del principal.
+3. bis. Mostrar el comprobante de la inscripción en la página que abre el código QR (SPEC-007 §6.4): nombre, RUT parcial, edad, transporte, estado del pago y asistencia de cada participante, y el teléfono del principal. Se advierte que cualquiera con el enlace puede verla.
 4. Contactar al principal por asuntos del paseo.
 5. Tomar y publicar fotografías y videos del paseo, solo con la autorización de la tercera casilla (§6).
 
@@ -79,6 +80,7 @@ Lista de terceros que reciben datos, con su rol. Proveedores confirmados por la 
 | --- | --- | --- |
 | Make (automatización) | Recibe y orquesta la inscripción | Todos |
 | Google Sheets / Google Workspace | Registro de inscripciones | Todos menos la imagen, salvo que se guarde |
+| Supabase (base de datos) | Guarda las inscripciones y los asientos del bus; entrega los datos de la página del QR (SPEC-006, SPEC-007) | Datos de los participantes, sin la imagen del voucher |
 | Gemini (Google), proveedor de IA que valida el voucher | Validar el pago | Imagen del voucher |
 | Gmail (Google), proveedor de correo | Enviar la entrada con QR | Correo y datos del QR |
 | Google Fonts | Carga de tipografías al abrir la página | Dirección IP técnica del visitante |
@@ -295,6 +297,8 @@ IDs con prefijo `PV-` (privacidad). Los tests empiezan con el ID, p. ej. `it('PV
 | `PV-06` | `privacyPolicy` | Estructura del documento | Tiene `id: 'privacy'`, versión no vacía, las 9 secciones de §3 en orden, y `id` de sección únicos |
 | `PV-07` | `privacyPolicy` | Contenido obligatorio | Menciona las 5 finalidades (incluidas fotografías y videos), los derechos de §3.7, el correo `organization.privacyEmail` y a cada tercero de §3.5 |
 | `PV-27` | `privacyPolicy` | Contacto heredado (§3.2) | La sección `datos` dice que un adicional sin correo o teléfono se registra con los del participante principal |
+| `PV-28` | `privacyPolicy` | Página del QR (SPEC-007 §6.4) | La sección `finalidades` menciona la página del código QR, el RUT parcial, el teléfono del participante principal y que no se comparta el enlace |
+| `PV-29` | `privacyPolicy` | Supabase como destinatario | La sección `destinatarios` nombra a Supabase |
 
 ### 7.2. Componentes
 
@@ -322,7 +326,7 @@ IDs con prefijo `PV-` (privacidad). Los tests empiezan con el ID, p. ej. `it('PV
 
 ## 8. Criterios de Aceptación (Definition of Done)
 
-1. Los tests de SPEC-001, SPEC-002 y `PV-01` a `PV-27` pasan en verde.
+1. Los tests de SPEC-001, SPEC-002 y `PV-01` a `PV-29` pasan en verde.
 2. Estilos **solo con Tailwind**, mobile-first, y con el contraste AA que ya exigen los tokens de `src/index.css`.
 3. Ningún texto legal queda con valores placeholder (`PV-03`) y la iglesia aprobó el contenido de §3.
 4. El contrato nuevo con Make está documentado en SPEC-002 §4.1 y el escenario de Make guarda las columnas de `consent`.

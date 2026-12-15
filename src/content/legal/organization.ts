@@ -20,7 +20,7 @@ export const bankAccount = {
 }
 
 /** Fecha de publicación de la versión vigente de la Política de Privacidad. */
-export const PRIVACY_VERSION = '2026-12-11'
+export const PRIVACY_VERSION = '2026-12-15'
 
 /** Fecha de publicación de la versión vigente de los Términos y Condiciones (SPEC-004 §4). */
 export const TERMS_VERSION = '2026-12-11'

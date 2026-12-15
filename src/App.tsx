@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { EventInfoBanner } from './components/EventInfoBanner'
 import { LegalPage } from './components/LegalPage'
+import { RegistrationLookupPage } from './components/RegistrationLookupPage'
 import { RegistrationWizard } from './components/RegistrationWizard'
 import { SiteFooter } from './components/SiteFooter'
 import { privacyPolicy } from './content/legal/privacyPolicy'
@@ -45,15 +46,18 @@ function App() {
   const route = resolveRoute(usePathname())
 
   useEffect(() => {
-    if (route === 'unknown') navigate(PATHS.home, { replace: true })
-  }, [route])
+    if (route.name === 'unknown') navigate(PATHS.home, { replace: true })
+  }, [route.name])
 
   return (
     <div className="mx-auto min-h-svh max-w-6xl px-4 py-8 sm:px-6 lg:py-14">
-      {route === 'privacy' && <LegalPage document={privacyPolicy} />}
-      {route === 'terms' && <LegalPage document={termsAndConditions} />}
-      {(route === 'home' || route === 'unknown') && <RegistrationPage />}
-      <SiteFooter openInNewTab={route === 'home' || route === 'unknown'} />
+      {route.name === 'privacy' && <LegalPage document={privacyPolicy} />}
+      {route.name === 'terms' && <LegalPage document={termsAndConditions} />}
+      {route.name === 'registration' && (
+        <RegistrationLookupPage key={route.registrationId} registrationId={route.registrationId ?? ''} />
+      )}
+      {(route.name === 'home' || route.name === 'unknown') && <RegistrationPage />}
+      <SiteFooter openInNewTab={route.name === 'home' || route.name === 'unknown'} />
     </div>
   )
 }
