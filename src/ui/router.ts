@@ -1,16 +1,38 @@
 import { useSyncExternalStore } from 'react'
 
-export const PATHS = { home: '/', privacy: '/privacidad', terms: '/terminos' } as const
-export type Route = 'home' | 'privacy' | 'terms' | 'unknown'
+export const PATHS = {
+  home: '/',
+  privacy: '/privacidad',
+  terms: '/terminos',
+  registration: (id: string) => `/inscripcion/${encodeURIComponent(id)}`,
+} as const
+
+export type RouteName = 'home' | 'privacy' | 'terms' | 'registration' | 'unknown'
+export interface Route {
+  name: RouteName
+  /** Solo en `registration`: el segmento decodificado ('' si no se pudo decodificar). */
+  registrationId?: string
+}
 
 const NAVIGATE_EVENT = 'app:navigate'
+const REGISTRATION = /^\/inscripcion\/([^/]+)$/
+
+function decodeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment)
+  } catch {
+    return ''
+  }
+}
 
 export function resolveRoute(pathname: string): Route {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname
-  if (path === PATHS.home) return 'home'
-  if (path === PATHS.privacy) return 'privacy'
-  if (path === PATHS.terms) return 'terms'
-  return 'unknown'
+  if (path === PATHS.home) return { name: 'home' }
+  if (path === PATHS.privacy) return { name: 'privacy' }
+  if (path === PATHS.terms) return { name: 'terms' }
+  const registration = REGISTRATION.exec(path)
+  if (registration) return { name: 'registration', registrationId: decodeSegment(registration[1]) }
+  return { name: 'unknown' }
 }
 
 /** Navegación sin recargar la página (History API). */

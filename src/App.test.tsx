@@ -1,7 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+
+const { fetchRegistration } = vi.hoisted(() => ({ fetchRegistration: vi.fn() }))
+vi.mock('./infra/registrationLookup', () => ({ fetchRegistration }))
 
 function openAt(path: string) {
   window.history.pushState({}, '', path)
@@ -13,6 +16,18 @@ afterEach(() => {
 })
 
 describe('App: rutas públicas', () => {
+  it('RL-19: /inscripcion/<id> muestra la consulta, sin formulario, con el pie legal', async () => {
+    fetchRegistration.mockResolvedValue({ kind: 'not_found' })
+    openAt('/inscripcion/3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Tu inscripción al paseo' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nombre')).not.toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Información legal' })).toBeInTheDocument()
+    expect(await screen.findByText(/No encontramos esta inscripción/)).toBeInTheDocument()
+    expect(fetchRegistration).toHaveBeenCalledWith('3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70')
+    expect(window.location.pathname).toBe('/inscripcion/3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70')
+  })
+
   it('PV-21: /privacidad muestra la política completa, sin formulario', () => {
     openAt('/privacidad')
 

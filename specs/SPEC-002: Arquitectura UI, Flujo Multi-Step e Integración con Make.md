@@ -87,6 +87,7 @@ Formulario reutilizable para el participante principal y hasta 4 adicionales (m�
 | `/` | Banner + `RegistrationWizard` (comportamiento actual) |
 | `/privacidad` | `LegalPage` con la Política de Privacidad |
 | `/terminos` | `LegalPage` con los Términos y Condiciones |
+| `/inscripcion/{id}` | `RegistrationLookupPage`: consulta de solo lectura de la inscripción que abre el QR (SPEC-007) |
 | otra | redirige a `/` con `history.replaceState` |
 
 * `SiteFooter` se muestra en **todas** las vistas, incluida `SuccessScreen`, con enlaces `<a href>` a `/privacidad` y `/terminos`.

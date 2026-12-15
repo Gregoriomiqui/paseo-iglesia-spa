@@ -67,4 +67,18 @@ describe('privacyPolicy', () => {
       expect(s.paragraphs.length + (s.items?.length ?? 0), s.id).toBeGreaterThan(0)
     }
   })
+
+  it('PV-28: las finalidades declaran la página del código QR y qué muestra', () => {
+    const items = privacyPolicy.sections.find((s) => s.id === 'finalidades')?.items ?? []
+    const qrPage = items.find((item) => item.includes('página que abre el código QR'))
+    expect(qrPage).toBeDefined()
+    expect(qrPage).toContain('RUT parcial')
+    expect(qrPage).toContain('teléfono del participante principal')
+    expect(qrPage).toContain('no lo compartas')
+  })
+
+  it('PV-29: Supabase figura entre los destinatarios', () => {
+    const items = privacyPolicy.sections.find((s) => s.id === 'destinatarios')?.items ?? []
+    expect(items.some((item) => item.startsWith('Supabase'))).toBe(true)
+  })
 })

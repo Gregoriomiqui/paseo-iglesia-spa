@@ -78,7 +78,7 @@ export async function fetchSeatsTaken(): Promise<number | null>
 
 * Llama a `supabase.rpc('transport_seats_taken')` con un timeout de 5 s.
 * Devuelve `null`, sin lanzar, si faltan las variables de entorno, si hay error o si la respuesta no es un entero ≥ 0. En ese caso no se bloquea el "Sí" (**fail-open**): los Términos ya dicen que pedir transporte no garantiza un cupo, y la validación final la hace la organización.
-* El cliente se crea solo la primera vez que se llama, sin sesión (`persistSession: false`, `autoRefreshToken: false`).
+* El cliente se crea solo la primera vez que se llama, sin sesión (`persistSession: false`, `autoRefreshToken: false`). Vive en `src/infra/supabaseClient.ts` (`getSupabaseClient`), compartido con la consulta de inscripción (SPEC-007 §5.1).
 
 ---
 

@@ -171,7 +171,7 @@ Toda la información capturada por la SPA se enviará a una **API de Make**, don
 2. **Persistencia:** Registro de las inscripciones en una hoja de cálculo de **Google Sheets**, junto con la **evidencia del consentimiento** recibida en `consent` (`privacyVersion`, `termsVersion`, `acceptedAt`, `imagesAuthorized`; ver SPEC-003 §5.1).
 
 
-3. **Generación de Código QR:** Creación de un código QR asociado a la inscripción del lote de personas registradas.
+3. **Generación de Código QR:** Creación de un código QR asociado a la inscripción del lote de personas registradas. El QR codifica `https://paseo-iglesia.vercel.app/inscripcion/{ID_REGISTRO}`, que abre la consulta de solo lectura de la inscripción (SPEC-007).
 
 
 4. **Confirmación Digital:** Una vez efectuado y validado el pago/voucher y confirmada la inscripción, se enviará al correo electrónico principal el mensaje con la entrada digital y el código QR.

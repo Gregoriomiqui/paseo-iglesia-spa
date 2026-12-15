@@ -34,6 +34,7 @@ export const privacyPolicy: LegalDocument = {
         'Gestionar la inscripción y la logística del paseo, como los cupos y el transporte.',
         'Calcular y validar el pago, incluido el análisis automatizado del comprobante.',
         'Emitir y enviar la entrada digital con código QR al correo del participante principal.',
+        'Mostrar el comprobante de la inscripción en la página que abre el código QR: el nombre, el RUT parcial, la edad, si usa el bus, el estado del pago y la asistencia de cada participante, y el teléfono del participante principal. Cualquiera que tenga el enlace o el código puede ver esa página, así que no lo compartas fuera de tu grupo.',
         'Contactar al participante principal por asuntos del paseo.',
         'Tomar y publicar fotografías y videos del paseo, solo porque lo autorizaste al inscribirte.',
       ],
@@ -55,6 +56,7 @@ export const privacyPolicy: LegalDocument = {
       items: [
         'Make (plataforma de automatización): recibe toda la inscripción y la procesa.',
         'Google Sheets (Google Workspace): guarda el registro de las inscripciones.',
+        'Supabase (base de datos): guarda las inscripciones y los asientos del bus, y entrega los datos del comprobante que muestra la página del código QR.',
         'Un proveedor de inteligencia artificial, Gemini (de Google), usado en la automatización: analiza la imagen del comprobante para validar el pago.',
         'Un proveedor de correo electrónico, Gmail (de Google): envía la entrada con el código QR.',
         'Google Fonts: al abrir esta página tu navegador descarga tipografías desde Google, que puede ver tu dirección IP técnica.',

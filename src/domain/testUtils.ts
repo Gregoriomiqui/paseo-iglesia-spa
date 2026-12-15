@@ -1,3 +1,4 @@
+import type { RegisteredPerson } from './registrationLookup'
 import type { Participant } from './types'
 
 /** Participante principal válido por defecto; sobrescribir lo necesario. */
@@ -31,4 +32,20 @@ export function makeAdditional(overrides: Partial<Participant> = {}): Participan
     isPrincipal: false,
     ...overrides,
   })
+}
+
+/** Persona de una inscripción consultada por QR (SPEC-007); principal aprobado por defecto. */
+export function makeRegisteredPerson(overrides: Partial<RegisteredPerson> = {}): RegisteredPerson {
+  return {
+    fullName: 'Ana Pérez',
+    rutMasked: '12.345.***-K',
+    age: 34,
+    needsTransport: true,
+    isPrincipal: true,
+    phone: '+56 9 1234 5678',
+    paymentStatus: 'APROBADO',
+    checkedIn: false,
+    registeredAt: '2026-12-15 00:58',
+    ...overrides,
+  }
 }
