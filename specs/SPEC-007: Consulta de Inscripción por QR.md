@@ -205,7 +205,7 @@ Recibe `registrationId`. Estados:
 
 | Estado | Cuándo | Qué se ve |
 | --- | --- | --- |
-| Cargando | Al montar, mientras espera la RPC | Logo, título *"Tu inscripción al paseo"* y un indicador con `role="status"` *"Cargando inscripción…"* |
+| Cargando | Al montar y al pulsar "Reintentar", mientras espera la RPC | Logo, título *"Tu inscripción al paseo"*, spinner (el mismo de `SubmittingOverlay`) con `role="status"` *"Cargando inscripción…"* y tarjetas esqueleto `aria-hidden` con la forma del resultado. `<main aria-busy="true">` mientras dura; animaciones solo con `motion-safe` |
 | No encontrada | `isRegistrationId` es `false` (**sin llamar a la RPC**) o la RPC devuelve `not_found` | *"No encontramos esta inscripción. Revisa que el enlace o QR esté completo."* y un enlace *"Ir al registro"* a `/` |
 | Error | `error` | `role="alert"` *"No pudimos cargar la inscripción."* y botón *"Reintentar"*, que vuelve a llamar a la RPC |
 | Encontrada | `found` | Ver abajo |
@@ -296,7 +296,7 @@ con el mismo `ID_REGISTRO` (UUID) que guarda en todas las filas de `subscribers`
 
 | ID | Componente / flujo | Escenario | Resultado esperado |
 | --- | --- | --- | --- |
-| `RL-13` | `RegistrationLookupPage` | Mientras carga | Se ve *"Cargando inscripción…"* con `role="status"` |
+| `RL-13` | `RegistrationLookupPage` | Mientras carga (al montar y al reintentar) | Se ve *"Cargando inscripción…"* con `role="status"`; `main` tiene `aria-busy="true"` y vuelve a `"false"` al terminar; el esqueleto no expone `listitem` |
 | `RL-14` | `RegistrationLookupPage` | `found`: principal + 2 adicionales, todos aprobados | *"Pago confirmado"*; lista de 3 con el principal primero y la etiqueta *"Contacto principal"*; RUT enmascarado; *"Bus: Sí"/"Bus: No"*; *"Sin ingreso"*; teléfono del principal con enlace `tel:` y ningún otro teléfono |
 | `RL-15` | `RegistrationLookupPage` | `found` con una persona `PENDIENTE` y otra con `checkedIn: true` | *"Pago en revisión"*; *"Ya ingresó"* en esa persona |
 | `RL-16` | `RegistrationLookupPage` | `not_found` | Mensaje de no encontrada y enlace *"Ir al registro"* a `/` |

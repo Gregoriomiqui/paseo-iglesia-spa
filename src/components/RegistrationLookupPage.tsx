@@ -34,6 +34,33 @@ function HomeLink() {
   )
 }
 
+/** Spinner y tarjetas esqueleto con la forma del resultado; el texto queda para lectores de pantalla. */
+function LoadingState() {
+  return (
+    <div className="mt-6">
+      <div role="status" className="flex items-center gap-3 text-muted">
+        <div
+          aria-hidden="true"
+          className="size-6 shrink-0 rounded-full border-3 border-brand/20 border-t-brand motion-safe:animate-spin"
+        />
+        <p>Cargando inscripción…</p>
+      </div>
+      <div aria-hidden="true" className="mt-6 flex flex-col gap-3 motion-safe:animate-pulse">
+        <div className="h-9 w-44 rounded-full bg-line" />
+        <div className="h-5 w-64 max-w-full rounded bg-line" />
+        <div className="mt-5 flex flex-col gap-3">
+          {[0, 1].map((i) => (
+            <div key={i} className="rounded-2xl border border-line bg-white p-5">
+              <div className="h-6 w-48 max-w-full rounded bg-line" />
+              <div className="mt-3 h-4 w-72 max-w-full rounded bg-mist" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function PaymentBadge({ people }: { people: RegisteredPerson[] }) {
   const confirmed = groupPaymentStatus(people) === 'confirmed'
   return (
@@ -142,7 +169,7 @@ export function RegistrationLookupPage({ registrationId }: { registrationId: str
   }, [registrationId, validId, attempt])
 
   return (
-    <main className="max-w-3xl">
+    <main className="max-w-3xl" aria-busy={state.status === 'loading'}>
       <div className="flex items-center gap-4">
         <img src="/logo.png" alt="" width={320} height={311} className="size-14 shrink-0 object-contain sm:size-16" />
         <h1 className="font-display text-3xl font-bold tracking-tight text-balance sm:text-4xl">
@@ -150,11 +177,7 @@ export function RegistrationLookupPage({ registrationId }: { registrationId: str
         </h1>
       </div>
 
-      {state.status === 'loading' && (
-        <p role="status" className="mt-6 text-muted">
-          Cargando inscripción…
-        </p>
-      )}
+      {state.status === 'loading' && <LoadingState />}
 
       {state.status === 'not_found' && (
         <div className="mt-6 flex flex-col items-start gap-3">
