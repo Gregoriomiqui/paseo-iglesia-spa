@@ -45,6 +45,29 @@ describe('RegistrationLookupPage', () => {
     expect(fetchRegistration).toHaveBeenCalledWith(ID)
   })
 
+  it('RL-13: la página queda marcada como ocupada mientras carga, también al reintentar', async () => {
+    const user = userEvent.setup()
+    let resolve: (r: RegistrationLookupResult) => void = () => {}
+    fetchRegistration.mockResolvedValueOnce({ kind: 'error' }).mockReturnValueOnce(
+      new Promise<RegistrationLookupResult>((r) => {
+        resolve = r
+      }),
+    )
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+    await screen.findByRole('alert')
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'false')
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando inscripción…')
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+
+    await act(async () => resolve(group))
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'false')
+  })
+
   it('RL-14: muestra el grupo con el principal primero y solo su teléfono', async () => {
     render(<RegistrationLookupPage registrationId={ID} />)
 
