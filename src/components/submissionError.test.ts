@@ -16,4 +16,8 @@ describe('toSubmissionErrorReason', () => {
   ])('%s → %s', (error, reason) => {
     expect(toSubmissionErrorReason(error)).toBe(reason)
   })
+
+  it('U-49: 409 (voucher ya usado en otra inscripción) → voucher_used', () => {
+    expect(toSubmissionErrorReason(new SubmitError('http', 'h', 409))).toBe('voucher_used')
+  })
 })

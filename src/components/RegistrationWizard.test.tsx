@@ -487,6 +487,30 @@ describe('RegistrationWizard', () => {
       expect(screen.getByLabelText('Nombre de quien hizo la transferencia')).toHaveValue('María Pérez')
     })
 
+    it('U-50: un 409 pide otro comprobante, conserva los datos y permite reenviar con uno nuevo', async () => {
+      const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status: 409 }).mockResolvedValueOnce({ ok: true, status: 200 })
+      vi.stubGlobal('fetch', fetchMock)
+      const user = userEvent.setup()
+      render(<RegistrationWizard />)
+      await goToPaymentAndFill(user)
+
+      await user.click(button('Finalizar inscripción'))
+
+      const alert = await screen.findByRole('alert')
+      expect(alert).toHaveTextContent('Este comprobante ya se usó en otra inscripción.')
+      expect(alert).toHaveTextContent('Sube el comprobante de tu propia transferencia. Tus datos siguen aquí.')
+      expect(alert).not.toHaveTextContent(/rechazada/i)
+      expect(screen.getByLabelText('Nombre de quien hizo la transferencia')).toHaveValue('María Pérez')
+
+      const other = new File([new Uint8Array([137, 80, 78, 71, 1])], 'otro.png', { type: 'image/png' })
+      await user.upload(screen.getByLabelText('Comprobante de pago'), other)
+      await user.click(button('Finalizar inscripción'))
+
+      expect(await screen.findByRole('heading', { name: 'Recibimos tu inscripción' })).toBeInTheDocument()
+      const ids = fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string).submissionId)
+      expect(ids[1]).not.toBe(ids[0])
+    })
+
     it('U-37: mientras se espera la respuesta se abre una capa modal que bloquea la pantalla', async () => {
       const { respond } = pendingFetch()
       const user = userEvent.setup()

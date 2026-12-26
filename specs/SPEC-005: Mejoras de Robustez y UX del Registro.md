@@ -134,7 +134,8 @@ Se muestra en `PaymentStep`, **entre el resumen del total y el campo "Nombre de 
 | `kind` | Mensaje |
 | --- | --- |
 | `timeout` / `network` / `http` 408 | "No pudimos confirmar el envío. Revisa tu conexión y vuelve a intentarlo." (+ "si ya se había recibido, no se duplicará" solo si `MAKE_DEDUPLICATES`) |
-| `http` 4xx (salvo 408 y 429) | "La inscripción fue rechazada. Escríbenos a `organization.privacyEmail`." |
+| `http` 409 | "Este comprobante ya se usó en otra inscripción. Sube el comprobante de tu propia transferencia." Make responde `409` cuando el voucher ya figura en otra inscripción. Al cambiar el comprobante se genera un `submissionId` nuevo (§3.2) |
+| `http` 4xx (salvo 408, 409 y 429) | "La inscripción fue rechazada. Escríbenos a `organization.privacyEmail`." |
 | `http` 429 / 5xx | "El servicio no está disponible en este momento. Vuelve a intentarlo en unos minutos." |
 | `config` | "La inscripción no está disponible. Escríbenos a `organization.privacyEmail`." |
 
@@ -318,6 +319,8 @@ Un voucher de 5 MB viaja como ~6,7 MB de base64 dentro del JSON. Eso alarga la s
 | `U-39` | `SubmittingOverlay` | El envío tarda más de 10 s (*fake timers*) | Aparece "Con mala señal puede tardar hasta 30 segundos." |
 | `U-40` | `RegistrationWizard` | El envío termina en error | El diálogo se cierra, se muestra el error y tiene el foco; los datos se conservan |
 | `U-41` | `RegistrationWizard` | Durante el envío | Hay un listener de `beforeunload` que llama a `preventDefault()`; al terminar se quita |
+| `U-49` | `toSubmissionErrorReason` | `SubmitError` `http` 409 | `voucher_used` |
+| `U-50` | `RegistrationWizard` | Make responde 409; el usuario sube otro comprobante y reenvía | Alerta "Este comprobante ya se usó en otra inscripción." (no la de "rechazada"), los datos se conservan y el segundo envío lleva otro `submissionId` |
 
 ### 13.4. Términos (se agregan a SPEC-004 §5)
 

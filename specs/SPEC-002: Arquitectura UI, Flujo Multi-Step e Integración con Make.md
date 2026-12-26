@@ -209,6 +209,6 @@ Toda variable `VITE_*` se incluye en el bundle público, así que cualquier pers
 
 ## 6. Criterios de Aceptación (Definition of Done)
 
-1. Todos los tests de SPEC-001, SPEC-002 (`U-01` a `U-48`), SPEC-003, SPEC-004, SPEC-005 y SPEC-006 pasan en verde.
+1. Todos los tests de SPEC-001, SPEC-002 (`U-01` a `U-48`; `U-49` y `U-50` están en SPEC-005 §13), SPEC-003, SPEC-004, SPEC-005 y SPEC-006 pasan en verde.
 2. Los estilos se implementan **solo con Tailwind CSS** (sin CSS-in-JS ni Styled Components), con diseño responsivo *mobile-first*.
 3. No hay valores hardcodeados: la URL y la API key se inyectan con `import.meta.env.VITE_MAKE_WEBHOOK_URL` y `import.meta.env.VITE_MAKE_API_KEY`.

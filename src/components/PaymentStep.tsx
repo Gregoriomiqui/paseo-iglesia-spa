@@ -37,6 +37,10 @@ const ERROR_MESSAGES: Record<SubmissionErrorReason, { title: string; detail: str
     title: 'La inscripción fue rechazada.',
     detail: `Escríbenos a ${organization.privacyEmail} para ayudarte. Tus datos siguen aquí.`,
   },
+  voucher_used: {
+    title: 'Este comprobante ya se usó en otra inscripción.',
+    detail: 'Sube el comprobante de tu propia transferencia. Tus datos siguen aquí.',
+  },
   unavailable: {
     title: 'El servicio no está disponible en este momento.',
     detail: 'Vuelve a intentarlo en unos minutos. Tus datos siguen aquí.',
