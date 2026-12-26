@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import {
   formatRegistrationDate,
   groupPaymentStatus,
   isRegistrationId,
   type RegisteredPerson,
 } from '../domain/registrationLookup'
+import { setCheckIn, type CheckInResult } from '../infra/checkIn'
 import { fetchRegistration } from '../infra/registrationLookup'
 import { PATHS, navigate } from '../ui/router'
 import { primaryButton } from '../ui/styles'
+import { CheckInPanel } from './CheckInPanel'
+import { useAdminSession } from './useAdminSession'
 
 type State =
   | { status: 'loading' }
@@ -104,13 +107,15 @@ function PersonCard({ person }: { person: RegisteredPerson }) {
   )
 }
 
-function RegistrationDetails({ people }: { people: RegisteredPerson[] }) {
+/** `checkIn`: panel de admin que va debajo del badge de pago (SPEC-008 §6.5). */
+function RegistrationDetails({ people, checkIn }: { people: RegisteredPerson[]; checkIn?: ReactNode }) {
   const principal = people.find((p) => p.isPrincipal)
   const registeredAt = (principal ?? people[0]).registeredAt
   return (
     <>
       <div className="mt-6 flex flex-col gap-3">
         <PaymentBadge people={people} />
+        {checkIn}
         {registeredAt && (
           <p className="text-muted">
             Inscrito el <span className="font-display">{formatRegistrationDate(registeredAt)}</span>
@@ -146,6 +151,7 @@ export function RegistrationLookupPage({ registrationId }: { registrationId: str
   const validId = isRegistrationId(registrationId)
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<State>(validId ? { status: 'loading' } : { status: 'not_found' })
+  const { session } = useAdminSession()
 
   useEffect(() => {
     const previous = window.document.title
@@ -167,6 +173,15 @@ export function RegistrationLookupPage({ registrationId }: { registrationId: str
       cancelled = true
     }
   }, [registrationId, validId, attempt])
+
+  /** Guarda el ingreso y recarga los datos reales, sin esqueleto: la vista se mantiene hasta que llegan. */
+  async function handleSetCheckIn(checked: boolean): Promise<CheckInResult> {
+    const result = await setCheckIn(registrationId, checked)
+    if (result.kind !== 'ok') return result
+    const reloaded = await fetchRegistration(registrationId)
+    setState(reloaded.kind === 'found' ? { status: 'found', people: reloaded.people } : { status: reloaded.kind })
+    return result
+  }
 
   return (
     <main className="max-w-3xl" aria-busy={state.status === 'loading'}>
@@ -206,7 +221,12 @@ export function RegistrationLookupPage({ registrationId }: { registrationId: str
 
       {state.status === 'found' && (
         <>
-          <RegistrationDetails people={state.people} />
+          <RegistrationDetails
+            people={state.people}
+            checkIn={
+              session.status === 'admin' && <CheckInPanel people={state.people} onSetCheckIn={handleSetCheckIn} />
+            }
+          />
           <div className="mt-8">
             <HomeLink />
           </div>

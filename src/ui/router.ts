@@ -4,10 +4,11 @@ export const PATHS = {
   home: '/',
   privacy: '/privacidad',
   terms: '/terminos',
+  admin: '/admin',
   registration: (id: string) => `/inscripcion/${encodeURIComponent(id)}`,
 } as const
 
-export type RouteName = 'home' | 'privacy' | 'terms' | 'registration' | 'unknown'
+export type RouteName = 'home' | 'privacy' | 'terms' | 'registration' | 'admin' | 'unknown'
 export interface Route {
   name: RouteName
   /** Solo en `registration`: el segmento decodificado ('' si no se pudo decodificar). */
@@ -30,6 +31,7 @@ export function resolveRoute(pathname: string): Route {
   if (path === PATHS.home) return { name: 'home' }
   if (path === PATHS.privacy) return { name: 'privacy' }
   if (path === PATHS.terms) return { name: 'terms' }
+  if (path === PATHS.admin) return { name: 'admin' }
   const registration = REGISTRATION.exec(path)
   if (registration) return { name: 'registration', registrationId: decodeSegment(registration[1]) }
   return { name: 'unknown' }

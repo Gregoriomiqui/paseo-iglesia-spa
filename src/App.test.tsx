@@ -5,6 +5,13 @@ import App from './App'
 
 const { fetchRegistration } = vi.hoisted(() => ({ fetchRegistration: vi.fn() }))
 vi.mock('./infra/registrationLookup', () => ({ fetchRegistration }))
+vi.mock('./infra/adminAuth', () => ({
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  getSessionEmail: vi.fn().mockResolvedValue(null),
+  checkIsAdmin: vi.fn(),
+  onAuthChange: vi.fn(() => () => {}),
+}))
 
 function openAt(path: string) {
   window.history.pushState({}, '', path)
@@ -26,6 +33,18 @@ describe('App: rutas públicas', () => {
     expect(await screen.findByText(/No encontramos esta inscripción/)).toBeInTheDocument()
     expect(fetchRegistration).toHaveBeenCalledWith('3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70')
     expect(window.location.pathname).toBe('/inscripcion/3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70')
+  })
+
+  it('AD-40: /admin muestra la administración con el login y el pie legal en la misma pestaña', async () => {
+    openAt('/admin')
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Administración' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Ingresar' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Nombre')).not.toBeInTheDocument()
+    const footer = screen.getByRole('navigation', { name: 'Información legal' })
+    expect(footer).toBeInTheDocument()
+    for (const link of footer.querySelectorAll('a')) expect(link).not.toHaveAttribute('target', '_blank')
+    expect(window.location.pathname).toBe('/admin')
   })
 
   it('PV-21: /privacidad muestra la política completa, sin formulario', () => {

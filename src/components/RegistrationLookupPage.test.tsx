@@ -1,12 +1,18 @@
-import { act, render, screen, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { makeRegisteredPerson } from '../domain/testUtils'
 import type { RegistrationLookupResult } from '../infra/registrationLookup'
 import { RegistrationLookupPage } from './RegistrationLookupPage'
 
-const { fetchRegistration } = vi.hoisted(() => ({ fetchRegistration: vi.fn() }))
+const { fetchRegistration, setCheckIn, auth } = vi.hoisted(() => ({
+  fetchRegistration: vi.fn(),
+  setCheckIn: vi.fn(),
+  auth: { getSessionEmail: vi.fn(), checkIsAdmin: vi.fn(), onAuthChange: vi.fn(), signOut: vi.fn() },
+}))
 vi.mock('../infra/registrationLookup', () => ({ fetchRegistration }))
+vi.mock('../infra/checkIn', () => ({ setCheckIn }))
+vi.mock('../infra/adminAuth', () => auth)
 
 const ID = '3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70'
 const NOT_FOUND = 'No encontramos esta inscripción. Revisa que el enlace o QR esté completo.'
@@ -29,6 +35,8 @@ const group: RegistrationLookupResult = {
 
 beforeEach(() => {
   fetchRegistration.mockResolvedValue(group)
+  auth.getSessionEmail.mockResolvedValue(null)
+  auth.onAuthChange.mockReturnValue(() => {})
 })
 
 afterEach(() => {
@@ -160,5 +168,112 @@ describe('RegistrationLookupPage', () => {
 
     expect(errorSpy).not.toHaveBeenCalled()
     errorSpy.mockRestore()
+  })
+})
+
+describe('RegistrationLookupPage · check-in', () => {
+  const CHECK_IN_TITLE = 'Check-in del grupo'
+
+  function signInAsAdmin() {
+    auth.getSessionEmail.mockResolvedValue('admin@iglesia.cl')
+    auth.checkIsAdmin.mockResolvedValue(true)
+  }
+
+  function withCheckIn(checkedIn: boolean): RegistrationLookupResult {
+    return { kind: 'found', people: [makeRegisteredPerson({ checkedIn }), makeRegisteredPerson({ fullName: 'Luis Pérez', isPrincipal: false, checkedIn })] }
+  }
+
+  it('AD-32: sin sesión de admin la página no muestra nada de check-in', async () => {
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument()
+    expect(screen.queryByText(CHECK_IN_TITLE)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /ingreso/ })).not.toBeInTheDocument()
+  })
+
+  it('AD-32: con una cuenta que no es admin tampoco', async () => {
+    auth.getSessionEmail.mockResolvedValue('otra@iglesia.cl')
+    auth.checkIsAdmin.mockResolvedValue(false)
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    expect(await screen.findByText('Ana Pérez')).toBeInTheDocument()
+    await waitFor(() => expect(auth.checkIsAdmin).toHaveBeenCalled())
+    expect(screen.queryByText(CHECK_IN_TITLE)).not.toBeInTheDocument()
+  })
+
+  it('AD-36: "Registrar ingreso del grupo" guarda, recarga y muestra "Ya ingresó"', async () => {
+    signInAsAdmin()
+    fetchRegistration.mockResolvedValueOnce(withCheckIn(false))
+    let finishReload: (r: RegistrationLookupResult) => void = () => {}
+    fetchRegistration.mockReturnValueOnce(new Promise((r) => (finishReload = r)))
+    setCheckIn.mockResolvedValue({ kind: 'ok' })
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar ingreso del grupo' }))
+
+    expect(setCheckIn).toHaveBeenCalledWith(ID, true)
+    expect(await screen.findByRole('button', { name: 'Guardando…' })).toBeDisabled()
+    expect(fetchRegistration).toHaveBeenCalledTimes(2)
+    // Durante la recarga se mantiene la vista, sin esqueleto.
+    expect(screen.getByText('Ana Pérez')).toBeInTheDocument()
+    expect(screen.queryByText('Cargando inscripción…')).not.toBeInTheDocument()
+
+    await act(async () => finishReload(withCheckIn(true)))
+
+    expect(screen.getAllByText('Ya ingresó')).toHaveLength(2)
+    expect(screen.getByText('Grupo ingresado')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Deshacer ingreso' })).toBeEnabled()
+  })
+
+  it('AD-37: "Deshacer ingreso" guarda false y muestra "Sin ingreso"', async () => {
+    signInAsAdmin()
+    fetchRegistration.mockResolvedValueOnce(withCheckIn(true)).mockResolvedValueOnce(withCheckIn(false))
+    setCheckIn.mockResolvedValue({ kind: 'ok' })
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Deshacer ingreso' }))
+
+    expect(setCheckIn).toHaveBeenCalledWith(ID, false)
+    expect(await screen.findByRole('button', { name: 'Registrar ingreso del grupo' })).toBeEnabled()
+    expect(screen.getAllByText('Sin ingreso')).toHaveLength(2)
+  })
+
+  it('AD-36: si la recarga falla muestra el error de la página con "Reintentar"', async () => {
+    signInAsAdmin()
+    fetchRegistration.mockResolvedValueOnce(withCheckIn(false)).mockResolvedValueOnce({ kind: 'error' })
+    setCheckIn.mockResolvedValue({ kind: 'ok' })
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar ingreso del grupo' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos cargar la inscripción.')
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['forbidden', 'Tu cuenta no tiene permisos para registrar el ingreso.'],
+    ['not_found', 'No encontramos esta inscripción.'],
+    ['error', 'No pudimos guardar el ingreso. Intenta de nuevo.'],
+  ] as const)('AD-38: setCheckIn → %s muestra la alerta y rehabilita el botón', async (kind, message) => {
+    signInAsAdmin()
+    setCheckIn.mockResolvedValue({ kind })
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar ingreso del grupo' }))
+
+    const panel = screen.getByRole('region', { name: CHECK_IN_TITLE })
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(message)
+    expect(within(panel).getByRole('button', { name: 'Registrar ingreso del grupo' })).toBeEnabled()
+    expect(fetchRegistration).toHaveBeenCalledTimes(1)
+  })
+
+  it('AD-39: un doble toque llama a setCheckIn una sola vez', async () => {
+    signInAsAdmin()
+    setCheckIn.mockReturnValue(new Promise(() => {}))
+    render(<RegistrationLookupPage registrationId={ID} />)
+
+    await userEvent.dblClick(await screen.findByRole('button', { name: 'Registrar ingreso del grupo' }))
+
+    expect(setCheckIn).toHaveBeenCalledTimes(1)
   })
 })

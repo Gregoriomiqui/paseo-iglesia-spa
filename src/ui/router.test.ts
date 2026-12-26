@@ -24,4 +24,12 @@ describe('resolveRoute', () => {
     expect(resolveRoute('/terminos/')).toEqual({ name: 'terms' })
     expect(resolveRoute('/otra')).toEqual({ name: 'unknown' })
   })
+
+  it('AD-14: /admin resuelve la ruta de administración, con o sin / final', () => {
+    expect(PATHS.admin).toBe('/admin')
+    expect(resolveRoute('/admin')).toEqual({ name: 'admin' })
+    expect(resolveRoute('/admin/')).toEqual({ name: 'admin' })
+    expect(resolveRoute('/admin/x')).toEqual({ name: 'unknown' })
+    expect(resolveRoute('/administracion')).toEqual({ name: 'unknown' })
+  })
 })
