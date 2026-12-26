@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { AdminPage } from './components/AdminPage'
 import { EventInfoBanner } from './components/EventInfoBanner'
 import { LegalPage } from './components/LegalPage'
 import { RegistrationLookupPage } from './components/RegistrationLookupPage'
@@ -56,6 +57,7 @@ function App() {
       {route.name === 'registration' && (
         <RegistrationLookupPage key={route.registrationId} registrationId={route.registrationId ?? ''} />
       )}
+      {route.name === 'admin' && <AdminPage />}
       {(route.name === 'home' || route.name === 'unknown') && <RegistrationPage />}
       <SiteFooter openInNewTab={route.name === 'home' || route.name === 'unknown'} />
     </div>

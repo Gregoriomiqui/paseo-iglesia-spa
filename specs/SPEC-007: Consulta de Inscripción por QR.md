@@ -20,7 +20,7 @@ La página muestra, **solo lectura**, las personas inscritas en ese registro y e
 
 `ID_REGISTRO` lo genera Make como un **UUID aleatorio**; todas las personas de una inscripción comparten el mismo valor. La página es pública: quien tenga el enlace ve el grupo. Por eso solo se expone lo necesario para validar (§3.2) y el enmascarado se hace en la base de datos.
 
-**Fuera de alcance:** marcar `CHECK_IN` (requiere login de organizador; spec posterior), editar datos, generar el QR (lo hace Make, ver D-1) y buscar por RUT o nombre.
+**Fuera de alcance:** marcar `CHECK_IN` (lo define SPEC-008: login de organizador y panel de check-in en esta página), editar datos, generar el QR (lo hace Make, ver D-1) y buscar por RUT o nombre.
 
 Los casos de prueba usan una serie propia: `RL-`.
 
@@ -169,7 +169,7 @@ export function formatRegistrationDate(value: string): string
 
 ### 5.1. `src/infra/supabaseClient.ts`
 
-Se extrae `getClient()` de `transportAvailability.ts` sin cambiar su comportamiento: cliente único, creado la primera vez, `persistSession: false`, `autoRefreshToken: false`, `null` si falta una variable. `fetchSeatsTaken` pasa a importarlo; sus tests (`U-43`, `U-44`) siguen pasando.
+Se extrae `getClient()` de `transportAvailability.ts` sin cambiar su comportamiento: cliente único, creado la primera vez, `persistSession: false`, `autoRefreshToken: false` (SPEC-008 §4.1 lo cambia a `true`), `null` si falta una variable. `fetchSeatsTaken` pasa a importarlo; sus tests (`U-43`, `U-44`) siguen pasando.
 
 ### 5.2. `src/infra/registrationLookup.ts`
 
@@ -259,7 +259,7 @@ con el mismo `ID_REGISTRO` (UUID) que guarda en todas las filas de `subscribers`
 | ID | Decisión | Responsable | Propuesta |
 | --- | --- | --- | --- |
 | D-1 | Ajustar el módulo de QR de Make a la URL de §7 | Quien mantiene Make | Usar la URL de §7; probar con una inscripción `PRUEBA-` |
-| D-2 | Marcar `CHECK_IN` desde la página | Producto | Spec posterior con login de organizador y una RPC de escritura con permisos |
+| D-2 | Marcar `CHECK_IN` desde la página | Producto | Resuelta en SPEC-008 (`check_in_registration` y `CheckInPanel`) |
 
 ---
 

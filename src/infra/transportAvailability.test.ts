@@ -34,9 +34,7 @@ describe('fetchSeatsTaken', () => {
     const { fetchSeatsTaken } = await load()
 
     await expect(fetchSeatsTaken()).resolves.toBe(65)
-    expect(createClient).toHaveBeenCalledWith('https://proyecto.supabase.co', 'sb_publishable_prueba', {
-      auth: { persistSession: false, autoRefreshToken: false },
-    })
+    expect(createClient).toHaveBeenCalledWith('https://proyecto.supabase.co', 'sb_publishable_prueba', expect.anything())
     expect(rpc).toHaveBeenCalledWith('transport_seats_taken')
     expect(abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal))
   })
