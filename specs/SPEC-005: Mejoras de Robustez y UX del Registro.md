@@ -118,7 +118,7 @@ Se muestra en `PaymentStep`, **entre el resumen del total y el campo "Nombre de 
 
 ### 3.4. Timeout y reintento (`submitRegistration`)
 
-* **Timeout:** `SUBMIT_TIMEOUT_MS = 30_000`, con `AbortController`. Es largo a propósito: el body pesa varios MB y se sube desde celulares.
+* **Timeout:** `SUBMIT_TIMEOUT_MS = 120_000`, con `AbortController`. Es largo a propósito: Make revisa la imagen del comprobante antes de responder (con 30 s se cortaban envíos que Make sí completaba), y el body pesa varios MB y se sube desde celulares.
 * **Reintento automático:** como máximo **1**, tras **2 s**, solo si el error es transitorio: timeout, error de red, `408`, `429` o `5xx`. Un `4xx` distinto (por ejemplo, `401` por API key inválida o `400` por payload rechazado) **no** se reintenta.
 * `submitRegistration` lanza un `SubmitError` con `kind: 'timeout' | 'network' | 'http' | 'config'` y `status?: number`, para que la UI elija el mensaje.
 * Los tiempos se inyectan como parámetros (con los valores por defecto anteriores) para poder probarlos con *fake timers*.
@@ -151,7 +151,7 @@ Mientras `submissionStatus === 'submitting'`, una capa cubre **toda la pantalla*
   * un indicador giratorio con `aria-hidden="true"`. Con `prefers-reduced-motion: reduce` no gira y se muestra estático (`motion-safe:animate-spin`);
   * título "Enviando tu inscripción…";
   * texto "No cierres ni recargues esta página.";
-  * a los **10 s** se agrega "Con mala señal puede tardar hasta 30 segundos.";
+  * a los **10 s** se agrega "Revisar tu comprobante puede tardar hasta 2 minutos.";
   * durante el reintento automático, el título cambia a "Reintentando el envío…".
 * **Accesibilidad:** el `<dialog>` tiene `aria-labelledby` (el título) y `aria-describedby` (el texto). El foco queda en la tarjeta (`tabIndex={-1}`), no en un botón. Los cambios de texto se anuncian con `aria-live="polite"`.
 * **No se puede cerrar:** el evento `cancel` (tecla `Escape`) se cancela con `preventDefault()`. No hay botón de cerrar ni de cancelar: abortar a mitad de camino no evita que Make reciba el registro y solo genera dudas.
@@ -290,7 +290,7 @@ Un voucher de 5 MB viaja como ~6,7 MB de base64 dentro del JSON. Eso alarga la s
 
 | ID | Unidad | Escenario | Resultado esperado |
 | --- | --- | --- | --- |
-| `U-18` | `submitRegistration` | La respuesta no llega en 30 s (*fake timers*) | Aborta la petición y lanza `SubmitError` con `kind: 'timeout'` |
+| `U-18` | `submitRegistration` | La respuesta no llega en 120 s (*fake timers*) | Aborta la petición y lanza `SubmitError` con `kind: 'timeout'` |
 | `U-19` | `submitRegistration` | Primer intento `503`, segundo `200`, con reintento activo | Dos `fetch` con el **mismo** `Idempotency-Key`, separados por 2 s; resuelve |
 | `U-20` | `submitRegistration` | Respuesta `401` | Un solo `fetch`; lanza `SubmitError` `kind: 'http'`, `status: 401` |
 | `U-21` | `submitRegistration` | Headers | Incluye `Idempotency-Key` igual a `payload.submissionId` |
@@ -316,7 +316,7 @@ Un voucher de 5 MB viaja como ~6,7 MB de base64 dentro del JSON. Eso alarga la s
 | `U-36` | `Field` / `ConsentFields` | Tamaño de controles | Radios y casillas tienen la clase `size-6` |
 | `U-37` | `RegistrationWizard` | Pulsar "Finalizar inscripción" con todo válido | Se abre un `dialog` modal con "Enviando tu inscripción…" mientras el `POST` está pendiente |
 | `U-38` | `SubmittingOverlay` | `Escape` durante el envío | El diálogo sigue abierto |
-| `U-39` | `SubmittingOverlay` | El envío tarda más de 10 s (*fake timers*) | Aparece "Con mala señal puede tardar hasta 30 segundos." |
+| `U-39` | `SubmittingOverlay` | El envío tarda más de 10 s (*fake timers*) | Aparece "Revisar tu comprobante puede tardar hasta 2 minutos." |
 | `U-40` | `RegistrationWizard` | El envío termina en error | El diálogo se cierra, se muestra el error y tiene el foco; los datos se conservan |
 | `U-41` | `RegistrationWizard` | Durante el envío | Hay un listener de `beforeunload` que llama a `preventDefault()`; al terminar se quita |
 | `U-49` | `toSubmissionErrorReason` | `SubmitError` `http` 409 | `voucher_used` |
@@ -338,7 +338,7 @@ Un voucher de 5 MB viaja como ~6,7 MB de base64 dentro del JSON. Eso alarga la s
 4. Verificación manual en un celular real:
    * copiar cada dato y pegarlo en la app del banco;
    * enviar un voucher real de > 1 MB y confirmar que llega legible a Make;
-   * con la red cortada, el envío termina en error en ≤ 30 s, sin quedar colgado;
+   * con la red cortada, el envío termina en error en ≤ 120 s, sin quedar colgado;
    * la pantalla final a 320 px no tiene scroll horizontal.
 5. El escenario de Make acepta el header `Idempotency-Key` en el *preflight* y, si D-2 se resolvió, deduplica por `submissionId`.
 

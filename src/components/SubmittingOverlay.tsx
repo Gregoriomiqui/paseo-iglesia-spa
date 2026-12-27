@@ -67,7 +67,9 @@ export function SubmittingOverlay({ retrying }: SubmittingOverlayProps) {
             {slow && (
               <>
                 {' '}
-                <span className="block text-sm text-muted">Con mala señal puede tardar hasta {SUBMIT_TIMEOUT_MS / 1000} segundos.</span>
+                <span className="block text-sm text-muted">
+                  Revisar tu comprobante puede tardar hasta {SUBMIT_TIMEOUT_MS / 60_000} minutos.
+                </span>
               </>
             )}
           </p>
