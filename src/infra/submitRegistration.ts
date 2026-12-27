@@ -1,7 +1,10 @@
 import type { MakePayload } from '../domain/types'
 
-/** Tiempo máximo de espera por intento: el body pesa varios MB y se sube desde celulares. */
-export const SUBMIT_TIMEOUT_MS = 30_000
+/**
+ * Tiempo máximo de espera por intento. Make revisa la imagen del comprobante antes de responder y eso
+ * tarda; además el body pesa varios MB y se sube desde celulares (SPEC-005 §3.4).
+ */
+export const SUBMIT_TIMEOUT_MS = 120_000
 /** Espera antes del reintento automático. */
 export const RETRY_DELAY_MS = 2_000
 /**

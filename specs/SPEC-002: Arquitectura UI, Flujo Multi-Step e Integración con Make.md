@@ -160,7 +160,7 @@ Formulario reutilizable para el participante principal y hasta 4 adicionales (m�
 * **Consentimiento:** `consent` lo arma `buildConsentRecord` (SPEC-003 §5) con las versiones vigentes de los documentos y la hora del envío. No se envían IP ni *user agent*. El escenario de Make guarda esas tres columnas como evidencia y debe tolerar su ausencia mientras se despliega la SPA nueva.
 * **Mimetype del voucher:** `voucherMimeType` viaja como campo aparte (`image/png` o `image/jpeg`), derivado de la data URL. Así Make no tiene que parsear el prefijo para decidir el formato.
 * **Conversión del voucher:** la función de infraestructura `fileToDataUrl(file: File): Promise<string>` usa `FileReader.readAsDataURL` y entrega el string a `buildMakePayload`.
-* **Cliente:** `submitRegistration(payload: MakePayload, options?): Promise<void>` lanza `SubmitError` (`kind: 'timeout' | 'network' | 'http' | 'config'`) si falta configuración, si pasan 30 s sin respuesta, si falla la red o si la respuesta no es `2xx`. Con `autoRetry` reintenta una vez los errores transitorios; está apagado mientras `MAKE_DEDUPLICATES` sea `false` (SPEC-005 §3.3, §3.4).
+* **Cliente:** `submitRegistration(payload: MakePayload, options?): Promise<void>` lanza `SubmitError` (`kind: 'timeout' | 'network' | 'http' | 'config'`) si falta configuración, si pasan 120 s sin respuesta (SPEC-005 §3.4), si falla la red o si la respuesta no es `2xx`. Con `autoRetry` reintenta una vez los errores transitorios; está apagado mientras `MAKE_DEDUPLICATES` sea `false` (SPEC-005 §3.3, §3.4).
 
 ### 4.2. Manejo de la respuesta
 

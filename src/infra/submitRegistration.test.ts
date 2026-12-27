@@ -77,14 +77,14 @@ describe('submitRegistration: timeout, reintento y errores', () => {
     vi.useRealTimers()
   })
 
-  it('U-18: aborta a los 30 s y lanza SubmitError de tipo timeout', async () => {
+  it('U-18: aborta a los 120 s y lanza SubmitError de tipo timeout', async () => {
     vi.useFakeTimers()
     const fetchMock = hangingFetch()
     vi.stubGlobal('fetch', fetchMock)
 
     const result = submitRegistration(PAYLOAD, { ...CONFIG, autoRetry: false })
     const assertion = expect(result).rejects.toMatchObject({ name: 'SubmitError', kind: 'timeout' })
-    await vi.advanceTimersByTimeAsync(29_999)
+    await vi.advanceTimersByTimeAsync(119_999)
     expect((fetchMock.mock.calls[0][1] as RequestInit).signal?.aborted).toBe(false)
     await vi.advanceTimersByTimeAsync(1)
     await assertion

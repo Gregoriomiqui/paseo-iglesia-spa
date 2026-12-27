@@ -38,14 +38,14 @@ describe('SubmittingOverlay', () => {
     expect(dialog).toHaveAttribute('open')
   })
 
-  it('U-39: a los 10 s avisa que puede tardar hasta 30 segundos', () => {
+  it('U-39: a los 10 s avisa que revisar el comprobante puede tardar hasta 2 minutos', () => {
     vi.useFakeTimers()
     render(<SubmittingOverlay retrying={false} />)
-    expect(screen.queryByText('Con mala señal puede tardar hasta 30 segundos.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Revisar tu comprobante puede tardar hasta 2 minutos.')).not.toBeInTheDocument()
 
     act(() => vi.advanceTimersByTime(10_000))
 
-    expect(screen.getByText('Con mala señal puede tardar hasta 30 segundos.')).toBeInTheDocument()
+    expect(screen.getByText('Revisar tu comprobante puede tardar hasta 2 minutos.')).toBeInTheDocument()
   })
 
   it('durante el reintento cambia el título', () => {
