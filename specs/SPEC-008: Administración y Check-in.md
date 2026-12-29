@@ -282,11 +282,10 @@ Encabezado con *"Sesión iniciada como {email}"* y el botón **"Cerrar sesión"*
 
 **Validar voucher manualmente**
 
-1. Campo **"ID de registro"** y botón **"Buscar inscripción"**. Si no pasa `isRegistrationId` (tras `trim`) → error de campo *"El ID de registro no es válido"* y no se consulta nada.
-2. Se llama a `fetchRegistration` (SPEC-007) con el ID recortado; mientras espera, el botón queda deshabilitado con *"Buscando…"*. `not_found` → *"No encontramos esta inscripción."* (se conserva el ID). `error` → *"No pudimos cargar la inscripción."* con **"Reintentar"**.
-3. `found` → resumen para confirmar: *"Grupo de {nombre del principal (o de la primera persona)} · {n} persona(s)"* y el estado del pago (*"Pago en revisión"* / *"Pago confirmado"*, con `groupPaymentStatus`). Si ya está confirmado, aviso *"El pago de este grupo ya figura como confirmado."* (el botón sigue habilitado). Botones **"Aprobar pago"** y **"Cancelar"**.
-4. "Cancelar" vuelve al paso 1 conservando el ID, sin llamar a Make.
-5. "Aprobar pago" llama a `approveVoucher` (deshabilitado con *"Aprobando…"* mientras espera; una ref `inFlight` impide el doble envío). `ok` → `role="status"` *"Pago aprobado. Make enviará el comprobante al grupo."* y el formulario vuelve al paso 1 vacío. `not_found` → *"Make no encontró esta inscripción."*. `error` → *"No pudimos aprobar el pago. Intenta de nuevo."*. Con estos dos errores se queda en el resumen, para reintentar. "Cancelar" se deshabilita mientras se aprueba.
+1. Campo **"ID de registro"** y botón **"Aprobar pago"**. Si no pasa `isRegistrationId` (tras `trim`) → error de campo *"El ID de registro no es válido"* y no se envía nada.
+2. Con un ID válido, llama directamente a `approveVoucher` con el ID recortado. **No consulta Supabase ni pide confirmación**: aprobar es una sola acción, y Make es quien decide si la inscripción existe (v1.1).
+3. Mientras espera, el botón queda deshabilitado con *"Aprobando…"*; una ref `inFlight` impide el doble envío.
+4. `ok` → `role="status"` *"Pago aprobado. Make enviará el comprobante al grupo."* y el campo se vacía. `not_found` → *"Make no encontró esta inscripción."*. `error` → *"No pudimos aprobar el pago. Intenta de nuevo."*. Con errores se conserva el ID.
 
 **Reenviar comprobante**
 
@@ -377,12 +376,12 @@ Resuelve la decisión D-2 de SPEC-007 (marcar `CHECK_IN` desde la página).
 | `AD-19` | `AdminLoginPage` | `invalid_credentials`; `error` | `role="alert"` con el mensaje de §6.3; la contraseña queda vacía y enfocada |
 | `AD-20` | `AdminLoginPage` | Doble clic en "Ingresar" | `signIn` se llama una vez; el botón muestra *"Ingresando…"* deshabilitado |
 | `AD-21` | `AdminPage` | `loading`, `not_admin`, `error`, `admin` | Spinner; mensaje con el email y "Cerrar sesión"; alerta con "Reintentar"; `AdminMenu` |
-| `AD-22` | `AdminMenu` (validar) | ID con formato inválido | *"El ID de registro no es válido"*; ni `fetchRegistration` ni `approveVoucher` se llaman |
-| `AD-23` | `AdminMenu` (validar) | ID válido y `found` con pago pendiente | Resumen *"Grupo de {principal} · {n} personas"* y *"Pago en revisión"*; `approveVoucher` aún no se llama |
-| `AD-24` | `AdminMenu` (validar) | Resumen con pago confirmado | Aviso *"El pago de este grupo ya figura como confirmado."* |
-| `AD-25` | `AdminMenu` (validar) | "Cancelar" en el resumen | Vuelve al paso 1 con el ID; `approveVoucher` no se llama |
-| `AD-26` | `AdminMenu` (validar) | "Aprobar pago" → `ok`; `not_found`; `error` | Mensajes de §6.4; con `ok` el formulario queda vacío; doble clic llama una sola vez |
-| `AD-27` | `AdminMenu` (validar) | `fetchRegistration` devuelve `not_found`; `error` y luego "Reintentar" | Mensaje de no encontrada; alerta y nueva consulta al reintentar |
+| `AD-22` | `AdminMenu` (validar) | ID con formato inválido | *"El ID de registro no es válido"*; `approveVoucher` no se llama |
+| `AD-23` | `AdminMenu` (validar) | ID válido, con espacios alrededor | `approveVoucher` recibe el ID recortado; `fetchRegistration` **no** se llama |
+| `AD-24` | — | Eliminado en v1.1 (ya no hay resumen previo) | — |
+| `AD-25` | — | Eliminado en v1.1 (ya no hay "Cancelar") | — |
+| `AD-26` | `AdminMenu` (validar) | "Aprobar pago" → `ok`; `not_found`; `error` | Mensajes de §6.4; con `ok` el campo queda vacío y con error conserva el ID; doble clic llama una sola vez |
+| `AD-27` | — | Eliminado en v1.1 (ya no se consulta Supabase al aprobar) | — |
 | `AD-28` | `AdminMenu` (reenviar) | RUT inválido | *"El RUT no es válido"*; `resendReceipt` no se llama |
 | `AD-29` | `AdminMenu` (reenviar) | RUT válido → `ok`; `not_found`; `error` | `resendReceipt` recibe el RUT; mensajes de §6.4; con `ok` el campo queda vacío |
 | `AD-30` | `AdminMenu` | Una acción devuelve `unauthorized` | Se llama a `signOut` y el login muestra *"Tu sesión expiró. Ingresa de nuevo."* |
@@ -406,7 +405,7 @@ Resuelve la decisión D-2 de SPEC-007 (marcar `CHECK_IN` desde la página).
 3. El registro público de usuarios está desactivado: `auth.signUp` con la key publicable falla.
 4. Verificación manual con una inscripción de prueba (`RUT` con prefijo `PRUEBA-`):
    * login en `/admin` con una cuenta admin; recargar la página mantiene la sesión;
-   * validar voucher muestra el resumen y, al aprobar, Make cambia `ESTADO_PAGO`;
+   * validar voucher con el `ID_REGISTRO` hace un solo `POST` a Make (sin consultar Supabase) y Make cambia `ESTADO_PAGO`;
    * reenviar comprobante con el RUT llega al correo;
    * en `/inscripcion/{ID_REGISTRO}` el panel registra y deshace el ingreso, y `"CHECK_IN"` cambia en la tabla;
    * en una ventana privada (sin sesión), la misma página no muestra el panel.
