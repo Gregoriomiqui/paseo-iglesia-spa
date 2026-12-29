@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { approveVoucher, resendReceipt } from '../infra/adminActions'
@@ -19,6 +19,7 @@ afterEach(() => {
 
 function renderMenu() {
   render(<AdminMenu email={EMAIL} onSignOut={onSignOut} />)
+  fireEvent.click(screen.getByRole('tab', { name: 'Gestión' }))
   return {
     user: userEvent.setup(),
     approveCard: screen.getByRole('region', { name: 'Validar voucher manualmente' }),
@@ -172,5 +173,22 @@ describe('AdminMenu · sesión expirada', () => {
     await user.click(within(resendCard).getByRole('button', { name: 'Reenviar comprobante' }))
 
     expect(onSignOut).toHaveBeenCalledWith({ expired: true })
+  })
+})
+
+describe('AdminMenu · tabs', () => {
+  it('BU-10: Check-in por defecto; clic y flechas cambian de tab sin perder lo escrito', async () => {
+    const user = userEvent.setup()
+    render(<AdminMenu email={EMAIL} onSignOut={onSignOut} />)
+    const checkIn = screen.getByRole('tab', { name: 'Check-in' })
+
+    expect(checkIn).toHaveAttribute('aria-selected', 'true')
+    await user.type(screen.getByLabelText('RUT o ID de registro'), '123')
+    await user.click(screen.getByRole('tab', { name: 'Gestión' }))
+    expect(screen.getByRole('region', { name: 'Reenviar comprobante' })).toBeInTheDocument()
+
+    await user.keyboard('{ArrowLeft}')
+    expect(checkIn).toHaveFocus()
+    expect(screen.getByLabelText('RUT o ID de registro')).toHaveValue('123')
   })
 })

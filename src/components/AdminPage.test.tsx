@@ -71,6 +71,7 @@ describe('AdminPage', () => {
     render(<AdminPage />)
 
     expect(await screen.findByText(`Sesión iniciada como ${EMAIL}`)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Gestión' }))
     expect(screen.getByRole('region', { name: 'Validar voucher manualmente' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Reenviar comprobante' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Inscribir persona eximida de pago' })).toBeInTheDocument()
@@ -80,6 +81,7 @@ describe('AdminPage', () => {
     vi.mocked(resendReceipt).mockResolvedValue({ kind: 'unauthorized' })
     const user = userEvent.setup()
     render(<AdminPage />)
+    await user.click(await screen.findByRole('tab', { name: 'Gestión' }))
     const resendCard = await screen.findByRole('region', { name: 'Reenviar comprobante' })
     await user.type(within(resendCard).getByLabelText('RUT'), '12.345.678-5')
 
