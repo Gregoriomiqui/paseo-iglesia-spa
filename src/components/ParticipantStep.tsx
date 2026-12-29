@@ -3,10 +3,11 @@ import { MAX_AGE, MAX_NAME_LENGTH, MAX_PARTICIPANTS, validateParticipant } from 
 import { formatPhone, validatePhone } from '../domain/phone'
 import { formatRut } from '../domain/rut'
 import { BUS_CAPACITY, canRequestTransport, LAP_CHILD_MAX_AGE } from '../domain/transport'
-import type { Participant, ParticipantField, Sex } from '../domain/types'
+import type { Participant, ParticipantField } from '../domain/types'
 import { dangerTextButton, inputClass, primaryButton, secondaryButton, textButton } from '../ui/styles'
 import { EmailAutocompleteInput } from './EmailAutocompleteInput'
 import { Field, RadioGroup } from './Field'
+import { SEX_OPTIONS } from './types'
 
 interface ParticipantStepProps {
   participant: Participant
@@ -28,10 +29,6 @@ interface ParticipantStepProps {
   onRemove?: () => void
 }
 
-const SEX_OPTIONS: { value: Sex; label: string }[] = [
-  { value: 'femenino', label: 'Femenino' },
-  { value: 'masculino', label: 'Masculino' },
-]
 
 
 export function ParticipantStep({

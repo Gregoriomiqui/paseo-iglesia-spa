@@ -278,7 +278,7 @@ La página usa el logo y el título `h1` *"Administración"*, como las demás p�
 
 ### 6.4. `AdminMenu`
 
-Encabezado con *"Sesión iniciada como {email}"* y el botón **"Cerrar sesión"**. Dos tarjetas, independientes entre sí:
+Encabezado con *"Sesión iniciada como {email}"* y el botón **"Cerrar sesión"**. Tarjetas independientes entre sí (la tercera, "Inscribir persona eximida de pago", la define SPEC-009):
 
 **Validar voucher manualmente**
 

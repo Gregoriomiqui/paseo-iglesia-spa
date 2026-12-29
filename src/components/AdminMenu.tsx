@@ -1,37 +1,13 @@
-import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { isRegistrationId } from '../domain/registrationLookup'
 import { validateRut } from '../domain/rut'
 import { approveVoucher, resendReceipt } from '../infra/adminActions'
 import { inputClass, primaryButton, secondaryButton } from '../ui/styles'
+import { Card, ResultMessage, type Message } from './AdminCard'
+import { ExemptRegistrationCard } from './ExemptRegistrationCard'
 import { Field } from './Field'
 
 type SignOut = (options?: { expired?: boolean }) => void
-type Message = { tone: 'status' | 'alert'; text: string }
-
-function ResultMessage({ message }: { message: Message | null }) {
-  if (!message) return null
-  return message.tone === 'status' ? (
-    <p role="status" className="font-bold text-brand">
-      {message.text}
-    </p>
-  ) : (
-    <p role="alert" className="font-bold text-error">
-      {message.text}
-    </p>
-  )
-}
-
-function Card({ id, title, children }: { id: string; title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="rounded-2xl border border-line bg-white p-5 sm:p-6">
-      <h2 id={id} className="font-display text-xl font-bold text-ink">
-        {title}
-      </h2>
-      <div className="mt-4 flex flex-col gap-4">{children}</div>
-    </section>
-  )
-}
-
 const APPROVE_FAILURES = {
   not_found: 'Make no encontró esta inscripción.',
   error: 'No pudimos aprobar el pago. Intenta de nuevo.',
@@ -156,7 +132,7 @@ function ResendReceiptCard({ onSignOut }: { onSignOut: SignOut }) {
   )
 }
 
-/** Menú de administración (SPEC-008 §6.4): dos tarjetas independientes. No auto-enfoca campos. */
+/** Menú de administración (SPEC-008 §6.4, SPEC-009): tres tarjetas independientes. No auto-enfoca campos. */
 export function AdminMenu({ email, onSignOut }: { email: string; onSignOut: SignOut }) {
   return (
     <div className="mt-6 flex flex-col gap-6">
@@ -168,6 +144,7 @@ export function AdminMenu({ email, onSignOut }: { email: string; onSignOut: Sign
       </div>
       <ApproveVoucherCard onSignOut={onSignOut} />
       <ResendReceiptCard onSignOut={onSignOut} />
+      <ExemptRegistrationCard onSignOut={onSignOut} />
     </div>
   )
 }

@@ -36,6 +36,15 @@ describe('groupPaymentStatus', () => {
   })
 })
 
+describe('groupPaymentStatus · EXENTO', () => {
+  it('EX-18: EXENTO cuenta como pago confirmado, solo o junto a aprobados; no tapa a un pendiente', () => {
+    const exempt = makeRegisteredPerson({ paymentStatus: 'EXENTO' })
+    expect(groupPaymentStatus([exempt, makeRegisteredPerson({ paymentStatus: ' exento ', isPrincipal: false })])).toBe('confirmed')
+    expect(groupPaymentStatus([exempt, makeRegisteredPerson({ paymentStatus: 'APROBADO', isPrincipal: false })])).toBe('confirmed')
+    expect(groupPaymentStatus([exempt, makeRegisteredPerson({ paymentStatus: 'PENDIENTE', isPrincipal: false })])).toBe('pending')
+  })
+})
+
 describe('formatRegistrationDate', () => {
   it('RL-05: formatea la fecha de Make sin cambiar la hora', () => {
     expect(formatRegistrationDate('2026-12-15 00:58')).toBe('15 dic 2026, 00:58')
