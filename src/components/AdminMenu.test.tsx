@@ -1,9 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { makeRegisteredPerson } from '../domain/testUtils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { approveVoucher, resendReceipt } from '../infra/adminActions'
-import { fetchRegistration, type RegistrationLookupResult } from '../infra/registrationLookup'
+import { fetchRegistration } from '../infra/registrationLookup'
 import { AdminMenu } from './AdminMenu'
 
 vi.mock('../infra/adminActions', () => ({ approveVoucher: vi.fn(), resendReceipt: vi.fn() }))
@@ -12,21 +11,6 @@ vi.mock('../infra/registrationLookup', () => ({ fetchRegistration: vi.fn() }))
 const ID = '3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70'
 const EMAIL = 'admin@iglesia.cl'
 const onSignOut = vi.fn()
-
-function group(paymentStatus: string): RegistrationLookupResult {
-  return {
-    kind: 'found',
-    people: [
-      makeRegisteredPerson({ fullName: 'Luis Pérez', isPrincipal: false, paymentStatus }),
-      makeRegisteredPerson({ fullName: 'Ana Pérez', isPrincipal: true, paymentStatus }),
-      makeRegisteredPerson({ fullName: 'Marta Soto', isPrincipal: false, paymentStatus }),
-    ],
-  }
-}
-
-beforeEach(() => {
-  vi.mocked(fetchRegistration).mockResolvedValue(group('PENDIENTE'))
-})
 
 afterEach(() => {
   vi.clearAllMocks()
@@ -41,9 +25,9 @@ function renderMenu() {
   }
 }
 
-async function searchRegistration(user: ReturnType<typeof userEvent.setup>, card: HTMLElement, id = ID) {
+async function approve(user: ReturnType<typeof userEvent.setup>, card: HTMLElement, id = ID) {
   await user.type(within(card).getByLabelText('ID de registro'), id)
-  await user.click(within(card).getByRole('button', { name: 'Buscar inscripción' }))
+  await user.click(within(card).getByRole('button', { name: 'Aprobar pago' }))
 }
 
 describe('AdminMenu', () => {
@@ -59,71 +43,33 @@ describe('AdminMenu', () => {
 })
 
 describe('AdminMenu · Validar voucher', () => {
-  it('AD-22: un ID con formato inválido muestra el error de campo y no consulta nada', async () => {
+  it('AD-22: un ID con formato inválido muestra el error de campo y no envía nada', async () => {
     const { user, approveCard } = renderMenu()
 
-    await searchRegistration(user, approveCard, 'no-es-un-uuid')
+    await approve(user, approveCard, 'no-es-un-uuid')
 
     expect(within(approveCard).getByText('El ID de registro no es válido')).toBeInTheDocument()
     expect(within(approveCard).getByLabelText('ID de registro')).toHaveAttribute('aria-invalid', 'true')
-    expect(fetchRegistration).not.toHaveBeenCalled()
     expect(approveVoucher).not.toHaveBeenCalled()
   })
 
-  it('AD-23: con pago pendiente muestra el resumen del grupo y aún no aprueba', async () => {
-    const { user, approveCard } = renderMenu()
-
-    await searchRegistration(user, approveCard, `  ${ID}  `)
-
-    expect(fetchRegistration).toHaveBeenCalledWith(ID)
-    expect(await within(approveCard).findByText('Grupo de Ana Pérez · 3 personas')).toBeInTheDocument()
-    expect(within(approveCard).getByText('Pago en revisión')).toBeInTheDocument()
-    expect(within(approveCard).queryByText('El pago de este grupo ya figura como confirmado.')).not.toBeInTheDocument()
-    expect(approveVoucher).not.toHaveBeenCalled()
-  })
-
-  it('AD-23: sin contacto principal usa a la primera persona; con una sola persona dice "1 persona"', async () => {
-    vi.mocked(fetchRegistration).mockResolvedValue({
-      kind: 'found',
-      people: [makeRegisteredPerson({ fullName: 'Luis Pérez', isPrincipal: false })],
-    })
-    const { user, approveCard } = renderMenu()
-
-    await searchRegistration(user, approveCard)
-
-    expect(await within(approveCard).findByText('Grupo de Luis Pérez · 1 persona')).toBeInTheDocument()
-  })
-
-  it('AD-24: con pago confirmado avisa, pero deja aprobar', async () => {
-    vi.mocked(fetchRegistration).mockResolvedValue(group('APROBADO'))
-    const { user, approveCard } = renderMenu()
-
-    await searchRegistration(user, approveCard)
-
-    expect(await within(approveCard).findByText('El pago de este grupo ya figura como confirmado.')).toBeInTheDocument()
-    expect(within(approveCard).getByText('Pago confirmado')).toBeInTheDocument()
-    expect(within(approveCard).getByRole('button', { name: 'Aprobar pago' })).toBeEnabled()
-  })
-
-  it('AD-25: "Cancelar" vuelve al paso 1 conservando el ID y sin llamar a Make', async () => {
-    const { user, approveCard } = renderMenu()
-    await searchRegistration(user, approveCard)
-
-    await user.click(await within(approveCard).findByRole('button', { name: 'Cancelar' }))
-
-    expect(within(approveCard).getByLabelText('ID de registro')).toHaveValue(ID)
-    expect(within(approveCard).queryByText(/^Grupo de/)).not.toBeInTheDocument()
-    expect(approveVoucher).not.toHaveBeenCalled()
-  })
-
-  it('AD-26: "Aprobar pago" → ok confirma y deja el formulario vacío', async () => {
+  it('AD-23: con un ID válido aprueba directamente, sin consultar Supabase', async () => {
     vi.mocked(approveVoucher).mockResolvedValue({ kind: 'ok' })
     const { user, approveCard } = renderMenu()
-    await searchRegistration(user, approveCard)
 
-    await user.click(await within(approveCard).findByRole('button', { name: 'Aprobar pago' }))
+    await approve(user, approveCard, `  ${ID}  `)
 
     expect(approveVoucher).toHaveBeenCalledWith(ID)
+    expect(fetchRegistration).not.toHaveBeenCalled()
+    expect(within(approveCard).queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument()
+  })
+
+  it('AD-26: ok confirma y deja el campo vacío', async () => {
+    vi.mocked(approveVoucher).mockResolvedValue({ kind: 'ok' })
+    const { user, approveCard } = renderMenu()
+
+    await approve(user, approveCard)
+
     expect(await within(approveCard).findByRole('status')).toHaveTextContent(
       'Pago aprobado. Make enviará el comprobante al grupo.',
     )
@@ -133,48 +79,26 @@ describe('AdminMenu · Validar voucher', () => {
   it.each([
     ['not_found', 'Make no encontró esta inscripción.'],
     ['error', 'No pudimos aprobar el pago. Intenta de nuevo.'],
-  ] as const)('AD-26: "Aprobar pago" → %s muestra la alerta y permite reintentar', async (kind, message) => {
+  ] as const)('AD-26: %s muestra la alerta, conserva el ID y permite reintentar', async (kind, message) => {
     vi.mocked(approveVoucher).mockResolvedValue({ kind })
     const { user, approveCard } = renderMenu()
-    await searchRegistration(user, approveCard)
 
-    await user.click(await within(approveCard).findByRole('button', { name: 'Aprobar pago' }))
+    await approve(user, approveCard)
 
     expect(await within(approveCard).findByRole('alert')).toHaveTextContent(message)
+    expect(within(approveCard).getByLabelText('ID de registro')).toHaveValue(ID)
     expect(within(approveCard).getByRole('button', { name: 'Aprobar pago' })).toBeEnabled()
   })
 
   it('AD-26: doble clic en "Aprobar pago" llama a Make una sola vez', async () => {
     vi.mocked(approveVoucher).mockReturnValue(new Promise(() => {}))
     const { user, approveCard } = renderMenu()
-    await searchRegistration(user, approveCard)
+    await user.type(within(approveCard).getByLabelText('ID de registro'), ID)
 
-    await user.dblClick(await within(approveCard).findByRole('button', { name: 'Aprobar pago' }))
+    await user.dblClick(within(approveCard).getByRole('button', { name: 'Aprobar pago' }))
 
     expect(approveVoucher).toHaveBeenCalledTimes(1)
     expect(within(approveCard).getByRole('button', { name: 'Aprobando…' })).toBeDisabled()
-  })
-
-  it('AD-27: fetchRegistration → not_found muestra que no existe', async () => {
-    vi.mocked(fetchRegistration).mockResolvedValue({ kind: 'not_found' })
-    const { user, approveCard } = renderMenu()
-
-    await searchRegistration(user, approveCard)
-
-    expect(await within(approveCard).findByRole('alert')).toHaveTextContent('No encontramos esta inscripción.')
-    expect(within(approveCard).getByLabelText('ID de registro')).toHaveValue(ID)
-  })
-
-  it('AD-27: fetchRegistration → error muestra la alerta y "Reintentar" vuelve a consultar', async () => {
-    vi.mocked(fetchRegistration).mockResolvedValueOnce({ kind: 'error' })
-    const { user, approveCard } = renderMenu()
-    await searchRegistration(user, approveCard)
-
-    expect(await within(approveCard).findByRole('alert')).toHaveTextContent('No pudimos cargar la inscripción.')
-    await user.click(within(approveCard).getByRole('button', { name: 'Reintentar' }))
-
-    expect(await within(approveCard).findByText('Grupo de Ana Pérez · 3 personas')).toBeInTheDocument()
-    expect(fetchRegistration).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -233,9 +157,8 @@ describe('AdminMenu · sesión expirada', () => {
   it('AD-30: unauthorized al aprobar cierra la sesión como expirada', async () => {
     vi.mocked(approveVoucher).mockResolvedValue({ kind: 'unauthorized' })
     const { user, approveCard } = renderMenu()
-    await searchRegistration(user, approveCard)
 
-    await user.click(await within(approveCard).findByRole('button', { name: 'Aprobar pago' }))
+    await approve(user, approveCard)
 
     expect(onSignOut).toHaveBeenCalledWith({ expired: true })
   })
