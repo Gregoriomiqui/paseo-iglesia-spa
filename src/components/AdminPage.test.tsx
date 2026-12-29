@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resendReceipt } from '../infra/adminActions'
@@ -12,8 +12,8 @@ vi.mock('../infra/adminAuth', () => ({
   checkIsAdmin: vi.fn(),
   onAuthChange: vi.fn(),
 }))
-vi.mock('../infra/adminActions', () => ({ approveVoucher: vi.fn(), resendReceipt: vi.fn() }))
-vi.mock('../infra/registrationLookup', () => ({ fetchRegistration: vi.fn() }))
+vi.mock('../infra/adminActions', () => ({ approveVoucher: vi.fn(), resendReceipt: vi.fn(), registerExempt: vi.fn() }))
+vi.mock('../infra/transportAvailability', () => ({ fetchSeatsTaken: vi.fn().mockResolvedValue(null) }))
 
 const EMAIL = 'admin@iglesia.cl'
 
@@ -73,15 +73,17 @@ describe('AdminPage', () => {
     expect(await screen.findByText(`Sesión iniciada como ${EMAIL}`)).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Validar voucher manualmente' })).toBeInTheDocument()
     expect(screen.getByRole('region', { name: 'Reenviar comprobante' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Inscribir persona eximida de pago' })).toBeInTheDocument()
   })
 
   it('AD-30: una acción unauthorized cierra la sesión y el login avisa que expiró', async () => {
     vi.mocked(resendReceipt).mockResolvedValue({ kind: 'unauthorized' })
     const user = userEvent.setup()
     render(<AdminPage />)
-    await user.type(await screen.findByLabelText('RUT'), '12.345.678-5')
+    const resendCard = await screen.findByRole('region', { name: 'Reenviar comprobante' })
+    await user.type(within(resendCard).getByLabelText('RUT'), '12.345.678-5')
 
-    await user.click(screen.getByRole('button', { name: 'Reenviar comprobante' }))
+    await user.click(within(resendCard).getByRole('button', { name: 'Reenviar comprobante' }))
 
     expect(signOut).toHaveBeenCalled()
     expect(await screen.findByText('Tu sesión expiró. Ingresa de nuevo.')).toBeInTheDocument()

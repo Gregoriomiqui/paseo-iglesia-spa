@@ -41,7 +41,7 @@ Columnas en MAYÚSCULAS: en SQL van entre comillas dobles. Una fila por persona;
 | `TELEFONO` | int8 | se expone solo el del contacto principal |
 | `CORREO` | text | no se expone |
 | `NECESITA_TRANSPORTE` | text | `Si` / `No` |
-| `ESTADO_PAGO` | text | `PENDIENTE`, `APROBADO`, `APROBADO MANUAL` |
+| `ESTADO_PAGO` | text | `PENDIENTE`, `APROBADO`, `APROBADO MANUAL`, `EXENTO` (inscripción eximida, SPEC-009) |
 | `URL_CODIGO_QR` | text | interno, no se expone |
 | `CONTACTO_PRINCIPAL` | text | `Si` / `No` |
 | `FECHA_ACTUALIZACION` | text | interno, no se expone |
@@ -152,14 +152,14 @@ export type GroupPaymentStatus = 'confirmed' | 'pending'
 /** UUID (8-4-4-4-12 hex), sin distinguir mayúsculas. */
 export function isRegistrationId(value: string): boolean
 
-/** 'confirmed' solo si hay al menos una persona y TODAS están en APROBADO o APROBADO MANUAL. */
+/** 'confirmed' solo si hay al menos una persona y TODAS están en APROBADO, APROBADO MANUAL o EXENTO. */
 export function groupPaymentStatus(people: RegisteredPerson[]): GroupPaymentStatus
 
 /** "2026-12-15 00:58" → "15 dic 2026, 00:58". Si no calza el formato, devuelve la entrada intacta. */
 export function formatRegistrationDate(value: string): string
 ```
 
-* Cualquier valor de `ESTADO_PAGO` distinto de `APROBADO` / `APROBADO MANUAL` (incluido uno desconocido o vacío) cuenta como pendiente.
+* `EXENTO` (SPEC-009 D-2) cuenta como confirmado. Cualquier otro valor de `ESTADO_PAGO` distinto de `APROBADO` / `APROBADO MANUAL` (incluido uno desconocido o vacío) cuenta como pendiente.
 * El teléfono se formatea con `formatPhone` de `phone.ts` a partir de `String(phone)` (`56912345678` → `+56 9 1234 5678`).
 * La fecha no se convierte de zona horaria: se muestra tal como la guardó Make (hora de Chile). Meses abreviados en español: `ene feb mar abr may jun jul ago sept oct nov dic`.
 

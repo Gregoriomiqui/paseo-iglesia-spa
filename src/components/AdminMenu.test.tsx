@@ -5,7 +5,8 @@ import { approveVoucher, resendReceipt } from '../infra/adminActions'
 import { fetchRegistration } from '../infra/registrationLookup'
 import { AdminMenu } from './AdminMenu'
 
-vi.mock('../infra/adminActions', () => ({ approveVoucher: vi.fn(), resendReceipt: vi.fn() }))
+vi.mock('../infra/adminActions', () => ({ approveVoucher: vi.fn(), resendReceipt: vi.fn(), registerExempt: vi.fn() }))
+vi.mock('../infra/transportAvailability', () => ({ fetchSeatsTaken: vi.fn().mockResolvedValue(null) }))
 vi.mock('../infra/registrationLookup', () => ({ fetchRegistration: vi.fn() }))
 
 const ID = '3f2b8c1e-9a4d-4c2b-8f1e-2d3c4b5a6f70'
